@@ -1,8 +1,8 @@
 export type SiteConfig = typeof siteConfig;
 
 export const siteConfig = {
-  name: "Cook Storia culinary",
-  description: "Make beautiful websites regardless of your design experience.",
+  name: "Cookstoria Culinary",
+  description: "Cookstoria Culinary — discover, share and save delicious recipes from home cooks around the world.",
 
   links: {
     github: "https://github.com/nextui-org/nextui",

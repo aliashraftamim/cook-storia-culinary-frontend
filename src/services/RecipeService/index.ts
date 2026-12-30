@@ -17,7 +17,6 @@ export const getRecipes = async (limit: number, page: number) => {
 
     return res.json();
   } catch (error: any) {
-    console.log(error);
     throw new Error(error.message);
   }
 };

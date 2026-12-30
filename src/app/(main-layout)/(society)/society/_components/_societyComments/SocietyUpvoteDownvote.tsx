@@ -35,7 +35,6 @@ const SocietyUpvoteDownvote = ({ post }: any) => {
         setCurrentUser(result?.data);
       }
     } catch (error) {
-      console.log(error);
     }
   };
   const fetchVotes = async () => {

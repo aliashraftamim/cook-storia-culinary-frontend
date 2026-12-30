@@ -18,17 +18,6 @@ import SideMenuRight from "@/src/components/Shared/CommonSideMenu/SideMenuRight"
 import { getCurrentUser } from "@/src/services/AuthService";
 import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: {
-    default: siteConfig.name,
-    template: `%s - ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
-
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "white" },

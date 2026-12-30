@@ -39,7 +39,6 @@ const PostCommentsSection = ({ postId, isPremium }: IProps) => {
 
         setCommentsData(fetchedComments);
       } catch (err) {
-        console.log(err);
       } finally {
         setLoading(false);
       }

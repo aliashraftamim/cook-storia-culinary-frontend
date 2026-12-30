@@ -9,11 +9,25 @@ import { siteConfig } from "@/src/config/site";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://cook-storia-culinary-frontend.vercel.app"),
   title: {
     default: siteConfig.name,
     template: `%s - ${siteConfig.name}`,
   },
   description: siteConfig.description,
+  keywords: ["recipes", "cooking", "food", "recipe sharing", "Cookstoria"],
+  openGraph: {
+    title: siteConfig.name,
+    description: siteConfig.description,
+    url: "https://cook-storia-culinary-frontend.vercel.app",
+    siteName: siteConfig.name,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteConfig.name,
+    description: siteConfig.description,
+  },
   icons: {
     icon: "/favicon.ico",
   },

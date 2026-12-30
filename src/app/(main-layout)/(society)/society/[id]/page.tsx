@@ -20,7 +20,6 @@ export default function GroupPage({ params }: any) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { user }: ILogInUser | any = useUser();
-  console.log(society);
   // Find the current member
   const currentMember = members.find(
     (member) => member?.userId?._id === user?.id
@@ -47,7 +46,6 @@ export default function GroupPage({ params }: any) {
     },
   ];
 
-  console.log(society);
 
   useEffect(() => {
     const fetchSociety = async () => {

@@ -44,7 +44,6 @@ const SocietyComment = ({ post }: { post: any }) => {
         setCurrentUser(result?.data);
       }
     } catch (error) {
-      console.log(error);
     }
   };
 

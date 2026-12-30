@@ -60,7 +60,6 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
           setRecipe(data?.data[0]);
         }
       } catch (error: any) {
-        console.log("Error fetching recipe", error);
       }
     };
 

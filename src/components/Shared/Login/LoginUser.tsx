@@ -55,7 +55,6 @@ const Login = () => {
         toast.error(`Login failed: ${res?.message}`);
       }
     } catch (error: any) {
-      console.log("Error", error?.message);
     }
   };
 

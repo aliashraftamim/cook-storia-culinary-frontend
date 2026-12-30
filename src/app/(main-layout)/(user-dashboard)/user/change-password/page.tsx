@@ -29,7 +29,6 @@ const PasswordChange = () => {
         toast.error("Password changed failed");
       }
     } catch (error: any) {
-      console.log(error.message);
     }
   };
 

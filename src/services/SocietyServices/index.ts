@@ -23,7 +23,6 @@ export const getSociety = async (userId: string) => {
 
     return res.json();
   } catch (error) {
-    console.log(error);
     throw new Error("Field to getSociety");
   }
 };
@@ -36,7 +35,6 @@ export const getSingleSociety = async (societyId: string) => {
 
     return res.json();
   } catch (error) {
-    console.log(error);
     throw new Error("Field to getSociety");
   }
 };
@@ -47,7 +45,6 @@ export const getAllSociety = async () => {
 
     return res.json();
   } catch (error) {
-    console.log(error);
     throw new Error("Field to getSociety");
   }
 };
@@ -78,7 +75,6 @@ export const createSocietyPost = async (
       }
     );
 
-    console.log(result);
     revalidateTag("societyPosts");
 
     return result;
@@ -115,6 +111,5 @@ export const getCurrentSocietyUserByUserIdAndSocietyID = async (
 
     return res.json();
   } catch (error) {
-    console.log(error);
   }
 };

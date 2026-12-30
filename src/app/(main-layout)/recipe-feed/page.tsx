@@ -67,7 +67,6 @@ const RecipeFeed = () => {
         setHasMore(false);
       }
     } catch (error) {
-      console.log(error);
     } finally {
       setLoading(false);
     }

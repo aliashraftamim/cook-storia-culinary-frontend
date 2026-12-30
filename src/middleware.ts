@@ -10,7 +10,7 @@ type Role = keyof typeof roleBasedRoutes;
 // Role-based access rules
 const roleBasedRoutes = {
   user: [/^\/user/],
-  admin: [/^\/dashboard/],
+  admin: [/^\/dashboard/, /^\/user/],
 };
 
 export async function middleware(request: NextRequest) {

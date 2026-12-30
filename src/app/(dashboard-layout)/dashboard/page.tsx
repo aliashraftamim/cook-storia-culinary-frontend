@@ -33,7 +33,6 @@ const AdminDashboard = () => {
     fetchUserInfo();
   }, []);
 
-  console.log(userInfo);
 
   return (
     <div className="flex max-h-screen dark:bg-neutral-70 mt-10">

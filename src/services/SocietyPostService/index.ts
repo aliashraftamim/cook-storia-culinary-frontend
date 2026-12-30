@@ -11,7 +11,6 @@ export const getSocietyPost = async (societyId: string) => {
 
     return res.json();
   } catch (error) {
-    console.log(error);
   }
 };
 
@@ -43,7 +42,6 @@ export const getSocietyPostComment = async (
 
     return { data };
   } catch (error) {
-    console.log(error);
   }
 };
 
@@ -58,7 +56,6 @@ export const createOrUpdateUpvoteDownvote = async (
 
     return data;
   } catch (error) {
-    console.log(error);
   }
 };
 
@@ -70,6 +67,5 @@ export const getSocietyPostVotes = async (postId: string) => {
 
     return res.json();
   } catch (error) {
-    console.log(error);
   }
 };
