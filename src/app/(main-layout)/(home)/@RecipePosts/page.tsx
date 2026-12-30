@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 
 import CardSkeleton from "@/src/components/Shared/Loader/CardSkeleton";
 import { useUser } from "@/src/context/user.provider";
-import { getRecipes } from "@/src/services/RecipeService";
+import nexiosInstance from "@/src/config/nexios.instance";
+import { fetchMyVotes } from "@/src/services/opinion.client";
 
 import PostCard from "../../_components/PostCard/PostCard";
 
@@ -18,14 +19,27 @@ const RecipePosts = () => {
   const { user } = useUser();
   const limit = 4;
 
+  const [myVotes, setMyVotes] = useState<Record<string, number>>({});
+
   const fetchRecipes = async () => {
     setIsLoading(true);
 
     try {
-      const recipeData = await getRecipes(limit, page);
+      // Direct browser -> API (edge-cached), no server-action hop.
+      const { data: recipeData }: any = await nexiosInstance.get(
+        `/recipe?isDeleted=false&status=publish&limit=${limit}&page=${page}`
+      );
 
       if (recipeData?.success) {
-        setRecipes((prevRecipes) => [...prevRecipes, ...recipeData.data]);
+        setRecipes((prevRecipes) => {
+          const all = [...prevRecipes, ...recipeData.data];
+          if (user?.id) {
+            fetchMyVotes(user.id, all.map((r: any) => r._id))
+              .then(setMyVotes)
+              .catch(() => {});
+          }
+          return all;
+        });
         setIsLoading(false);
         // Check if more data exists
         if (recipeData.data.length < limit) {
@@ -64,7 +78,7 @@ const RecipePosts = () => {
         <div className="grid lg:grid-cols-1 items-center justify-center gap-5 px-5 lg:mx-0 mx-0 w-full overflow-x-hidden">
           {recipes?.map((recipe: any) => (
             <div key={recipe?._id}>
-              <PostCard recipe={recipe} />
+              <PostCard myVote={myVotes[recipe?._id] ?? 0} recipe={recipe} />
             </div>
           ))}
         </div>

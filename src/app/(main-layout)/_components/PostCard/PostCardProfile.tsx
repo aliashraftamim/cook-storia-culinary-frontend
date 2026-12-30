@@ -7,8 +7,17 @@ import { useOpinion } from "@/src/hooks/useOpinion";
 
 import PostCommentsSection from "./PostCommentsSection";
 
-const PostCardProfile = ({ recipe }: any) => {
-  const opinion = useOpinion(recipe?._id);
+const PostCardProfile = ({ recipe, myVote = 0 }: any) => {
+  const opinion = useOpinion(recipe?._id, {
+    lazy: true,
+    initial: {
+      upVotes: recipe?.upVote ?? 0,
+      downVotes: recipe?.downVote ?? 0,
+      averageRating: recipe?.averageRating ?? 0,
+      ratingsCount: recipe?.ratingsCount ?? 0,
+      myVote,
+    },
+  });
   return (
     <>
       <div className="min-h-[400px] min:w-[300px] mx-auto border border-default-300 p-5 rounded-md md:w-full w-full">

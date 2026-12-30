@@ -10,13 +10,13 @@ import { LuPencil } from "react-icons/lu";
 
 /** Presentational comment list; data + saving live in useOpinion. */
 export default function UserComments({ opinion }: any) {
-  const { summary, saveComment, currentUser } = opinion;
+  const { summary, saveComment, currentUser, ensureLoaded } = opinion;
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const comments = summary.comments ?? [];
 
   return (
-    <Accordion style={{ padding: 0 }}>
+    <Accordion style={{ padding: 0 }} onSelectionChange={() => ensureLoaded?.()}>
       <AccordionItem
         key="comments"
         aria-label="see-comments"

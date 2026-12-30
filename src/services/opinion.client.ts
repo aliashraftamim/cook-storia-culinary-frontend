@@ -68,3 +68,14 @@ export async function saveCommentRequest(
   });
   return data?.data;
 }
+
+export async function fetchMyVotes(
+  userId: string,
+  postIds: string[]
+): Promise<Record<string, number>> {
+  const { data }: any = await nexiosInstance.post("/user-opinion/my-votes", {
+    userId,
+    postIds,
+  });
+  return data?.data ?? {};
+}

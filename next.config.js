@@ -1,12 +1,14 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = { images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
+const nextConfig = {
+  compress: true,
+  poweredByHeader: false,
+  experimental: {
+    optimizePackageImports: ["@nextui-org/react", "react-icons"],
+  },
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "**" }],
+    formats: ["image/avif", "image/webp"],
+  },
+};
 
-      },
-    ],
-  },}
-
-module.exports = nextConfig
+module.exports = nextConfig;

@@ -18,15 +18,37 @@ import {
  * frame, then reconcile with the server response (rollback on error).
  * Requests are serialized so rapid clicking can't race itself.
  */
-export function useOpinion(postId: string) {
+export function useOpinion(
+  postId: string,
+  opts?: { initial?: Partial<OpinionSummary>; lazy?: boolean }
+) {
   const { user: currentUser } = useUser();
-  const [summary, setSummary] = useState<OpinionSummary>(emptySummary);
+  const [summary, setSummary] = useState<OpinionSummary>({ ...emptySummary, ...(opts?.initial ?? {}) });
   const [loaded, setLoaded] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const summaryRef = useRef(summary);
   summaryRef.current = summary;
 
+  // Sync the batch-fetched myVote when it arrives after first render.
+  const initialVote = opts?.initial?.myVote;
   useEffect(() => {
+    if (initialVote !== undefined && !loadedRef.current) {
+      setSummary((s) => (s.myVote === initialVote ? s : { ...s, myVote: initialVote as 1 | -1 | 0 }));
+    }
+  }, [initialVote]);
+
+  const loadedRef = useRef(false);
+  const ensureLoaded = useCallback(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    fetchOpinionSummary(postId, currentUser?.id)
+      .then((s) => setSummary(s))
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, [postId, currentUser?.id]);
+
+  useEffect(() => {
+    if (opts?.lazy) return; // counts come with the feed; comments load on open
     let alive = true;
     fetchOpinionSummary(postId, currentUser?.id)
       .then((s) => alive && setSummary(s))
@@ -105,5 +127,5 @@ export function useOpinion(postId: string) {
     [postId, currentUser]
   );
 
-  return { summary, loaded, toggleVote, saveComment, currentUser };
+  return { summary, loaded, toggleVote, saveComment, currentUser, ensureLoaded, setSummary };
 }
