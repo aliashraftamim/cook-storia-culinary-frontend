@@ -37,7 +37,7 @@ export const emptySummary: OpinionSummary = {
 };
 
 let tokenCache: string | null = null;
-async function authHeaders() {
+async function authHeaders(): Promise<Record<string, string>> {
   if (!tokenCache) {
     try {
       const res = await fetch("/api/access-token", { cache: "no-store" });
