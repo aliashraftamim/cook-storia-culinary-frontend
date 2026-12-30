@@ -30,7 +30,7 @@ export const Navbar = () => {
               alt="Site logo"
               className="lg:min-w-[280px] min-w-[230px]"
               height={100}
-              src="/logo.png"
+              src="/logo.svg"
               width={280}
             />
           </NextLink>

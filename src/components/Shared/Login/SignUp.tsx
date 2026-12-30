@@ -66,7 +66,7 @@ const SignUp = () => {
           alt="Site logo"
           className="w-[230] lg:w-[270px] mx-auto"
           height={100}
-          src="/logo.png"
+          src="/logo.svg"
           width={280}
         />
         <Input

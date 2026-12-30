@@ -22,7 +22,7 @@ const Footer = () => {
                     alt="Site logo"
                     className="min-w-[280px]"
                     height={100}
-                    src="/logo.png"
+                    src="/logo.svg"
                     width={280}
                   />
                 </Link>
