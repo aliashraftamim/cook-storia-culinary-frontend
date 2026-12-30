@@ -79,20 +79,23 @@ export async function addCommentRequest(postId: string, text: string) {
   return data?.data as OpinionComment;
 }
 
+async function apiFetch(path: string, method: string, body?: unknown) {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_BASE_API}${path}`, {
+    method,
+    headers: { "Content-Type": "application/json", ...(await authHeaders()) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok || !data?.success) throw new Error(data?.message ?? "Request failed");
+  return data?.data;
+}
+
 export async function editCommentRequest(id: string, text: string) {
-  const { data }: any = await nexiosInstance.patch(
-    `/user-opinion/comments/${id}`,
-    { text },
-    { headers: await authHeaders() }
-  );
-  return data?.data as OpinionComment;
+  return (await apiFetch(`/user-opinion/comments/${id}`, "PATCH", { text })) as OpinionComment;
 }
 
 export async function deleteCommentRequest(id: string) {
-  const { data }: any = await nexiosInstance.delete(`/user-opinion/comments/${id}`, {
-    headers: await authHeaders(),
-  });
-  return data?.data;
+  return apiFetch(`/user-opinion/comments/${id}`, "DELETE");
 }
 
 export async function fetchMyVotes(postIds: string[]): Promise<Record<string, number>> {
