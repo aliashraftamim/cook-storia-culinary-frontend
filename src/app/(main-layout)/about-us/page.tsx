@@ -5,22 +5,22 @@ const AboutUs = () => {
     <div className="bg-gradient-to- from-gray-900 via-gray-800 to-bla min-h-screen py-16">
       <div className="container mx-auto px-6 lg:px-16 text-center">
         <h1 className="text-5xl lg:text-6xl font-extrabold  mb-8">
-          Welcome to Cookstoria Culinary
+          Welcome to Forkful
         </h1>
         <p className=" text-default-600 lg:pl-20 mx-auto mb-12">
-          Cookstoria Culinary is your ultimate destination for all things
+          Forkful is your ultimate destination for all things
           cooking. Our platform is designed to bring together cooking
           enthusiasts from around the world, creating a space where food lovers
           can share their favorite recipes, discover new dishes, and elevate
           their culinary skills. Whether youre a home cook or a professional
-          chef, Cookstoria Culinary is where your passion for food comes alive.
+          chef, Forkful is where your passion for food comes alive.
         </p>
 
         <h2 className="text-4xl font-semibold text-gold-400 mb-6">
           Our Mission
         </h2>
         <p className=" text-default-600 max-w-3xl mx-auto mb-12">
-          At Cookstoria Culinary, our mission is to inspire and empower
+          At Forkful, our mission is to inspire and empower
           individuals to create amazing dishes, share culinary knowledge, and
           foster a global community of food lovers. We believe cooking should be
           accessible, enjoyable, and, most importantly, shared with others. From
@@ -79,11 +79,11 @@ const AboutUs = () => {
             Meet Our Team
           </h3>
           <p className=" text-default-600 max-w-3xl mx-auto mb-12">
-            Cookstoria Culinary is driven by a dedicated team of food
+            Forkful is driven by a dedicated team of food
             enthusiasts, professional chefs, and tech innovators. Our team
             shares a common passion for food, creativity, and community,
             striving to provide the best experience for our users. Were
-            committed to making Cookstoria Culinary a go-to platform for all
+            committed to making Forkful a go-to platform for all
             your culinary needs, constantly innovating and bringing new features
             to help you cook with confidence.
           </p>

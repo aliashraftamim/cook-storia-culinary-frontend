@@ -1,8 +1,8 @@
 export type SiteConfig = typeof siteConfig;
 
 export const siteConfig = {
-  name: "Cookstoria Culinary",
-  description: "Cookstoria Culinary — discover, share and save delicious recipes from home cooks around the world.",
+  name: "Forkful",
+  description: "Forkful — the food social network. Share recipes, post your plate, and connect with food lovers everywhere. Every bite tells a story.",
 
   links: {
     github: "https://github.com/nextui-org/nextui",

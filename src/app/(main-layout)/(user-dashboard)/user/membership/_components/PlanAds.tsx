@@ -9,7 +9,7 @@ const PlanAds = () => {
         Unlock the Full Culinary Experience!
       </h1>
       <p className="text-center text-lg mb-4">
-        At <span className="font-bold text-green-500">CookstoriaCulinary</span>,
+        At <span className="font-bold text-green-500">Forkful</span>,
         we believe in delivering the best culinary content tailored just for
         you.
       </p>

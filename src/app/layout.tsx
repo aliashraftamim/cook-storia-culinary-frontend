@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: `%s - ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  keywords: ["recipes", "cooking", "food", "recipe sharing", "Cookstoria"],
+  keywords: ["recipes", "cooking", "food", "recipe sharing", "Forkful"],
   openGraph: {
     title: siteConfig.name,
     description: siteConfig.description,

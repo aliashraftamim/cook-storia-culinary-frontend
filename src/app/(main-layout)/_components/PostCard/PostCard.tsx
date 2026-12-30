@@ -5,10 +5,13 @@ import { Image } from "@nextui-org/image";
 import { User } from "@nextui-org/user";
 import moment from "moment";
 
+import { useOpinion } from "@/src/hooks/useOpinion";
+
 import PostCommentsSection from "./PostCommentsSection";
 import RecipeRatings from "./RecipeRatings";
 
 const PostCard = ({ recipe }: any) => {
+  const opinion = useOpinion(recipe?._id);
   return (
     <div className="min-h-[400px] lg:min-w-full mx-auto w-[90%] sm:w-[90%] md:w-[600px] border border-default-300 p-5 rounded-md  shadow-xl shadow-primary-100 overflow-hidden transition ease-in-out duration-300 transform hover:shadow-2xl ">
       <div className="flex gap- flex-col w-full">
@@ -36,7 +39,7 @@ const PostCard = ({ recipe }: any) => {
             <div className="">
               <div className="flex  items-end gap-1">
                 <h3 className="text-lg">{recipe?.title} </h3>
-                <RecipeRatings recipeId={recipe?._id} />
+                <RecipeRatings averageRating={opinion.summary.averageRating} />
               </div>
               <p className=" text-sm text-[#9acd32]">
                 #cuisine - {recipe?.cuisine}
@@ -90,6 +93,7 @@ const PostCard = ({ recipe }: any) => {
           </div>
         </div>
         <PostCommentsSection
+          opinion={opinion}
           isPremium={recipe?.isPremium}
           isProUser={recipe?.user?.isPremium}
           postId={recipe?._id}

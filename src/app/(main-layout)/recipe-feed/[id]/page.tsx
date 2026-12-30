@@ -17,6 +17,7 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
 
   // Catch Rating value
   const handleRating = async (rate: number) => {
+    setRating(rate); // optimistic: instant response
     try {
       const { data }: any = await nexiosInstance.post("/user-opinion/create", {
         postId: params.id,
@@ -25,7 +26,6 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
       });
 
       if (data?.success) {
-        setRating(rate);
         toast.success("Rating successful");
       }
     } catch (err: any) {
@@ -43,17 +43,13 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
           }
         );
         const { data: comments }: any = await nexiosInstance.get(
-          `/user-opinion/${params.id}`,
+          `/user-opinion/${params.id}${user?.id ? `?userId=${user.id}` : ""}`,
           { cache: "no-store" }
         );
 
         if (comments?.success) {
-          setUserComments(comments?.data[0]);
-          const myRatings = comments?.data?.find(
-            (comment: any) => comment?.userId?._id === user?.id
-          );
-
-          setRating(myRatings?.rate);
+          setUserComments(comments?.data);
+          setRating(comments?.data?.myRate ?? 0);
         }
 
         if (data?.success) {
