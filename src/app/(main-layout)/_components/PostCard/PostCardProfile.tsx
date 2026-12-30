@@ -3,9 +3,12 @@ import { Image } from "@nextui-org/image";
 import { Link } from "@nextui-org/link";
 import { User } from "@nextui-org/user";
 
+import { useOpinion } from "@/src/hooks/useOpinion";
+
 import PostCommentsSection from "./PostCommentsSection";
 
 const PostCardProfile = ({ recipe }: any) => {
+  const opinion = useOpinion(recipe?._id);
   return (
     <>
       <div className="min-h-[400px] min:w-[300px] mx-auto border border-default-300 p-5 rounded-md md:w-full w-full">
@@ -90,6 +93,7 @@ const PostCardProfile = ({ recipe }: any) => {
             />
           </div>
           <PostCommentsSection
+            opinion={opinion}
             isPremium={recipe?.isPremium}
             isProUser={recipe?.user?.isPremium}
             postId={recipe?._id}
