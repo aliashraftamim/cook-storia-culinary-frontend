@@ -2,18 +2,21 @@ import nexiosInstance from "@/src/config/nexios.instance";
 
 export interface OpinionComment {
   _id: string;
-  comments: string;
+  text: string;
+  edited?: boolean;
   createdAt: string;
   userId: {
     _id: string;
     username: string;
     profilePicture?: string;
     email?: string;
+    isPremium?: boolean;
   };
 }
 
 export interface OpinionSummary {
   comments: OpinionComment[];
+  commentsCount: number;
   upVotes: number;
   downVotes: number;
   averageRating: number;
@@ -24,6 +27,7 @@ export interface OpinionSummary {
 
 export const emptySummary: OpinionSummary = {
   comments: [],
+  commentsCount: 0,
   upVotes: 0,
   downVotes: 0,
   averageRating: 0,
@@ -32,50 +36,81 @@ export const emptySummary: OpinionSummary = {
   myRate: 0,
 };
 
-/** Browser-direct calls (no server-action round trip) for instant feedback. */
-export async function fetchOpinionSummary(
-  postId: string,
-  userId?: string
-): Promise<OpinionSummary> {
+let tokenCache: string | null = null;
+async function authHeaders() {
+  if (!tokenCache) {
+    try {
+      const res = await fetch("/api/access-token", { cache: "no-store" });
+      tokenCache = (await res.json())?.token ?? null;
+    } catch {
+      tokenCache = null;
+    }
+  }
+  return tokenCache ? { Authorization: tokenCache } : {};
+}
+
+export async function fetchOpinionSummary(postId: string, userId?: string): Promise<OpinionSummary> {
   const { data }: any = await nexiosInstance.get(
     `/user-opinion/${postId}${userId ? `?userId=${userId}` : ""}`
   );
   return { ...emptySummary, ...(data?.data ?? {}) };
 }
 
-export async function toggleVoteRequest(
-  postId: string,
-  userId: string,
-  vote: 1 | -1
-) {
-  const { data }: any = await nexiosInstance.post("/user-opinion/vote", {
-    postId,
-    userId,
-    vote,
-  });
+export async function toggleVoteRequest(postId: string, vote: 1 | -1) {
+  const { data }: any = await nexiosInstance.post(
+    "/user-opinion/vote",
+    { postId, vote },
+    { headers: await authHeaders() }
+  );
   return data?.data as { myVote: 1 | -1 | 0; upVotes: number; downVotes: number };
 }
 
-export async function saveCommentRequest(
-  postId: string,
-  userId: string,
-  comments: string
-) {
-  const { data }: any = await nexiosInstance.post("/user-opinion/comment", {
-    postId,
-    userId,
-    comments,
+export async function fetchComments(postId: string) {
+  const { data }: any = await nexiosInstance.get(`/user-opinion/comments/${postId}?limit=30`);
+  return data?.data as { comments: OpinionComment[]; total: number };
+}
+
+export async function addCommentRequest(postId: string, text: string) {
+  const { data }: any = await nexiosInstance.post(
+    "/user-opinion/comments",
+    { postId, text },
+    { headers: await authHeaders() }
+  );
+  return data?.data as OpinionComment;
+}
+
+export async function editCommentRequest(id: string, text: string) {
+  const { data }: any = await nexiosInstance.patch(
+    `/user-opinion/comments/${id}`,
+    { text },
+    { headers: await authHeaders() }
+  );
+  return data?.data as OpinionComment;
+}
+
+export async function deleteCommentRequest(id: string) {
+  const { data }: any = await nexiosInstance.delete(`/user-opinion/comments/${id}`, {
+    headers: await authHeaders(),
   });
   return data?.data;
 }
 
-export async function fetchMyVotes(
-  userId: string,
-  postIds: string[]
-): Promise<Record<string, number>> {
-  const { data }: any = await nexiosInstance.post("/user-opinion/my-votes", {
-    userId,
-    postIds,
-  });
+export async function fetchMyVotes(postIds: string[]): Promise<Record<string, number>> {
+  const headers = await authHeaders();
+  if (!("Authorization" in headers)) return {};
+  const { data }: any = await nexiosInstance.post(
+    "/user-opinion/my-votes",
+    { postIds },
+    { headers }
+  );
   return data?.data ?? {};
+}
+
+export async function rateRequest(postId: string, rate: number) {
+  const { data }: any = await nexiosInstance.post(
+    "/user-opinion/create",
+    { postId, rate },
+    { headers: await authHeaders() }
+  );
+  return data;
 }

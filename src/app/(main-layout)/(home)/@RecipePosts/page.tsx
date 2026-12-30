@@ -34,7 +34,7 @@ const RecipePosts = () => {
         setRecipes((prevRecipes) => {
           const all = [...prevRecipes, ...recipeData.data];
           if (user?.id) {
-            fetchMyVotes(user.id, all.map((r: any) => r._id))
+            fetchMyVotes(all.map((r: any) => r._id))
               .then(setMyVotes)
               .catch(() => {});
           }

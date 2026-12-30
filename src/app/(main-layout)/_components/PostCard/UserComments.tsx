@@ -1,97 +1,96 @@
 "use client";
 
-import { Accordion, AccordionItem } from "@nextui-org/accordion";
-import { Avatar } from "@nextui-org/avatar";
-import { Button } from "@nextui-org/button";
-import { Input } from "@nextui-org/input";
-import moment from "moment";
+import { Accordion, AccordionItem, Avatar, Button, Input } from "@nextui-org/react";
 import { useState } from "react";
-import { LuPencil } from "react-icons/lu";
 
-/** Presentational comment list; data + saving live in useOpinion. */
-export default function UserComments({ opinion }: any) {
-  const { summary, saveComment, currentUser, ensureLoaded } = opinion;
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+const UserComments = ({ opinion }: { opinion: any }) => {
+  const { summary, editComment, deleteComment, currentUser, ensureLoaded } = opinion;
   const comments = summary.comments ?? [];
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
 
   return (
     <Accordion style={{ padding: 0 }} onSelectionChange={() => ensureLoaded?.()}>
       <AccordionItem
-        key="comments"
-        aria-label="see-comments"
-        title={
-          <div className="text-[#9acd32] space-x-1 text-sm">
-            <span>See Comments</span>
-            <span>{comments.length}</span>
-          </div>
-        }
+        key="1"
+        aria-label="Comments"
+        subtitle=""
+        title={`Comments (${summary.commentsCount ?? comments.length})`}
       >
-        <div className="flex flex-col gap-3 pb-2">
-          {comments.length === 0 && (
-            <p className="text-sm text-default-500">No comments yet. Be the first!</p>
-          )}
-          {comments.map((comment: any) => {
-            const mine = comment?.userId?._id === currentUser?.id;
-            const isEditing = editing === comment._id;
-            return (
-              <div key={comment._id} className="flex gap-2">
-                <Avatar
-                  isBordered
-                  color="primary"
-                  radius="lg"
-                  size="sm"
-                  src={comment?.userId?.profilePicture}
-                />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">
-                    {comment?.userId?.username}{" "}
-                    <span className="text-[11px] text-default-400">
-                      {moment(comment.createdAt).format("MMM YYYY  h:mm a")}
-                    </span>
-                  </p>
-                  {isEditing ? (
-                    <form
-                      className="flex items-center gap-2"
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        if (await saveComment(draft)) setEditing(null);
-                      }}
-                    >
-                      <Input
-                        autoFocus
-                        size="sm"
-                        value={draft}
-                        variant="faded"
-                        onValueChange={setDraft}
-                      />
-                      <Button size="sm" type="submit">
-                        Save
-                      </Button>
-                    </form>
-                  ) : (
+        {comments.length === 0 ? (
+          <p className="text-sm text-default-500 pb-2">
+            No comments yet — be the first to share your thoughts.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-3 pb-2 max-h-80 overflow-y-auto">
+            {comments.map((comment: any) => {
+              const mine =
+                currentUser &&
+                (comment.userId?._id === currentUser.id ||
+                  comment.userId?.email === currentUser.email);
+              return (
+                <div key={comment._id} className="flex gap-2 items-start">
+                  <Avatar
+                    size="sm"
+                    src={comment.userId?.profilePicture}
+                    name={comment.userId?.username}
+                  />
+                  <div className="flex-1 min-w-0">
                     <p className="text-sm">
-                      {comment.comments}
-                      {mine && (
-                        <button
-                          className="ml-2 text-primary-400 hover:border-primary-400 underline inline-flex items-center gap-1 text-xs"
-                          type="button"
+                      <span className="font-semibold">{comment.userId?.username}</span>{" "}
+                      <span className="text-default-400 text-xs">
+                        {new Date(comment.createdAt).toLocaleDateString()}
+                        {comment.edited ? " · edited" : ""}
+                      </span>
+                    </p>
+                    {editingId === comment._id ? (
+                      <div className="flex gap-2 mt-1">
+                        <Input size="sm" value={draft} onValueChange={setDraft} />
+                        <Button
+                          size="sm"
+                          color="success"
                           onClick={() => {
-                            setDraft(comment.comments);
-                            setEditing(comment._id);
+                            editComment(comment._id, draft);
+                            setEditingId(null);
                           }}
                         >
-                          edit <LuPencil size={10} />
+                          Save
+                        </Button>
+                        <Button size="sm" variant="flat" onClick={() => setEditingId(null)}>
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <p className="text-sm break-words">{comment.text}</p>
+                    )}
+                    {mine && editingId !== comment._id && (
+                      <div className="flex gap-3 text-xs mt-1">
+                        <button
+                          className="text-default-500 hover:underline"
+                          onClick={() => {
+                            setEditingId(comment._id);
+                            setDraft(comment.text);
+                          }}
+                        >
+                          Edit
                         </button>
-                      )}
-                    </p>
-                  )}
+                        <button
+                          className="text-danger hover:underline"
+                          onClick={() => deleteComment(comment._id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </AccordionItem>
     </Accordion>
   );
-}
+};
+
+export default UserComments;

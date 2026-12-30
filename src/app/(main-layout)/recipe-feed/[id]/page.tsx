@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
+import { rateRequest } from "@/src/services/opinion.client";
 import { useUser } from "@/src/context/user.provider";
 
 const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
@@ -19,11 +20,7 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
   const handleRating = async (rate: number) => {
     setRating(rate); // optimistic: instant response
     try {
-      const { data }: any = await nexiosInstance.post("/user-opinion/create", {
-        postId: params.id,
-        userId: user?.id,
-        rate,
-      });
+      const data: any = await rateRequest(params.id, rate);
 
       if (data?.success) {
         toast.success("Rating successful");

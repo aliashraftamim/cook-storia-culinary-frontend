@@ -5,70 +5,84 @@ import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
 import {
-  emptySummary,
-  fetchOpinionSummary,
+  OpinionComment,
   OpinionSummary,
-  saveCommentRequest,
+  addCommentRequest,
+  deleteCommentRequest,
+  editCommentRequest,
+  emptySummary,
+  fetchComments,
+  fetchOpinionSummary,
   toggleVoteRequest,
 } from "@/src/services/opinion.client";
 
 /**
- * Single source of truth for a recipe's votes/comments/rating.
- * One fetch per card; clicks update the UI optimistically in the same
- * frame, then reconcile with the server response (rollback on error).
- * Requests are serialized so rapid clicking can't race itself.
+ * Single source of truth for a post's votes + comments.
+ * - Counts arrive with the feed (no fetch on render).
+ * - Clicks update the UI in the same frame (optimistic), then reconcile
+ *   with the server; failures roll back.
+ * - Comments load lazily when the comment section is opened.
+ * - Requests are serialized so rapid clicks can't race each other.
  */
 export function useOpinion(
   postId: string,
   opts?: { initial?: Partial<OpinionSummary>; lazy?: boolean }
 ) {
   const { user: currentUser } = useUser();
-  const [summary, setSummary] = useState<OpinionSummary>({ ...emptySummary, ...(opts?.initial ?? {}) });
+  const [summary, setSummary] = useState<OpinionSummary>({
+    ...emptySummary,
+    ...(opts?.initial ?? {}),
+  });
   const [loaded, setLoaded] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const summaryRef = useRef(summary);
-  summaryRef.current = summary;
+  const loadedRef = useRef(false);
 
-  // Sync the batch-fetched myVote when it arrives after first render.
+  const enqueue = useCallback((task: () => Promise<void>) => {
+    queue.current = queue.current.then(task, task);
+    return queue.current;
+  }, []);
+
   const initialVote = opts?.initial?.myVote;
   useEffect(() => {
     if (initialVote !== undefined && !loadedRef.current) {
-      setSummary((s) => (s.myVote === initialVote ? s : { ...s, myVote: initialVote as 1 | -1 | 0 }));
+      setSummary((s) =>
+        s.myVote === initialVote ? s : { ...s, myVote: initialVote as 1 | -1 | 0 }
+      );
     }
   }, [initialVote]);
 
-  const loadedRef = useRef(false);
   const ensureLoaded = useCallback(() => {
     if (loadedRef.current) return;
     loadedRef.current = true;
-    fetchOpinionSummary(postId, currentUser?.id)
-      .then((s) => setSummary(s))
+    Promise.all([
+      fetchOpinionSummary(postId, currentUser?.id),
+      fetchComments(postId),
+    ])
+      .then(([s, c]) =>
+        setSummary((prev) => ({
+          ...s,
+          comments: c?.comments ?? [],
+          commentsCount: c?.total ?? s.commentsCount,
+          myVote: prev.myVote !== 0 ? prev.myVote : s.myVote,
+        }))
+      )
       .catch(() => {})
       .finally(() => setLoaded(true));
   }, [postId, currentUser?.id]);
 
   useEffect(() => {
-    if (opts?.lazy) return; // counts come with the feed; comments load on open
-    let alive = true;
-    fetchOpinionSummary(postId, currentUser?.id)
-      .then((s) => alive && setSummary(s))
-      .catch(() => {})
-      .finally(() => alive && setLoaded(true));
-    return () => {
-      alive = false;
-    };
-  }, [postId, currentUser?.id]);
-
-  const enqueue = (job: () => Promise<void>) => {
-    queue.current = queue.current.then(job, job);
-  };
+    if (!opts?.lazy) ensureLoaded();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleVote = useCallback(
     (vote: 1 | -1) => {
-      if (!currentUser?.id) return;
-      const prev = summaryRef.current;
+      if (!currentUser) {
+        toast.error("Login to vote");
+        return;
+      }
+      const prev = summary;
       const nextVote = prev.myVote === vote ? 0 : vote;
-      // Optimistic: instant visual response.
       setSummary({
         ...prev,
         myVote: nextVote as 1 | -1 | 0,
@@ -78,54 +92,96 @@ export function useOpinion(
       });
       enqueue(async () => {
         try {
-          const res = await toggleVoteRequest(postId, currentUser.id, vote);
-          // Reconcile with server truth (counts may include other users).
-          setSummary((s) =>
-            s.myVote === nextVote
-              ? { ...s, upVotes: res.upVotes, downVotes: res.downVotes, myVote: res.myVote }
-              : s
-          );
+          const res = await toggleVoteRequest(postId, vote);
+          setSummary((s) => ({ ...s, ...res }));
         } catch {
           setSummary(prev);
           toast.error("Vote failed, try again");
         }
       });
     },
-    [postId, currentUser?.id]
+    [currentUser, summary, postId, enqueue]
   );
 
   const saveComment = useCallback(
-    async (text: string) => {
-      if (!currentUser?.id || !text.trim()) return false;
-      const prev = summaryRef.current;
-      const mine = {
-        _id: `temp-${Date.now()}`,
-        comments: text.trim(),
+    async (text: string): Promise<boolean> => {
+      if (!currentUser || !text.trim()) return false;
+      const tempId = `temp-${Date.now()}`;
+      const optimistic: OpinionComment = {
+        _id: tempId,
+        text: text.trim(),
         createdAt: new Date().toISOString(),
         userId: {
           _id: currentUser.id,
-          username: (currentUser as any).name ?? "You",
+          username: (currentUser as any).name ?? (currentUser as any).username ?? "You",
           profilePicture: (currentUser as any).photo,
           email: currentUser.email,
         },
       };
-      setSummary({
-        ...prev,
-        comments: [mine, ...prev.comments.filter((c) => c.userId?._id !== currentUser.id)],
-      });
+      setSummary((s) => ({
+        ...s,
+        comments: [optimistic, ...s.comments],
+        commentsCount: s.commentsCount + 1,
+      }));
       try {
-        await saveCommentRequest(postId, currentUser.id, text.trim());
-        const fresh = await fetchOpinionSummary(postId, currentUser.id);
-        setSummary(fresh);
+        const saved = await addCommentRequest(postId, text.trim());
+        setSummary((s) => ({
+          ...s,
+          comments: s.comments.map((c) => (c._id === tempId ? saved : c)),
+        }));
         return true;
       } catch {
-        setSummary(prev);
+        setSummary((s) => ({
+          ...s,
+          comments: s.comments.filter((c) => c._id !== tempId),
+          commentsCount: Math.max(0, s.commentsCount - 1),
+        }));
         toast.error("Comment failed, try again");
         return false;
       }
     },
-    [postId, currentUser]
+    [currentUser, postId]
   );
 
-  return { summary, loaded, toggleVote, saveComment, currentUser, ensureLoaded, setSummary };
+  const editComment = useCallback(async (id: string, text: string) => {
+    const prev = summary.comments;
+    setSummary((s) => ({
+      ...s,
+      comments: s.comments.map((c) =>
+        c._id === id ? { ...c, text, edited: true } : c
+      ),
+    }));
+    try {
+      await editCommentRequest(id, text);
+    } catch {
+      setSummary((s) => ({ ...s, comments: prev }));
+      toast.error("Edit failed");
+    }
+  }, [summary.comments]);
+
+  const deleteComment = useCallback(async (id: string) => {
+    const prev = summary;
+    setSummary((s) => ({
+      ...s,
+      comments: s.comments.filter((c) => c._id !== id),
+      commentsCount: Math.max(0, s.commentsCount - 1),
+    }));
+    try {
+      await deleteCommentRequest(id);
+    } catch {
+      setSummary(prev);
+      toast.error("Delete failed");
+    }
+  }, [summary]);
+
+  return {
+    summary,
+    loaded,
+    toggleVote,
+    saveComment,
+    editComment,
+    deleteComment,
+    currentUser,
+    ensureLoaded,
+  };
 }
