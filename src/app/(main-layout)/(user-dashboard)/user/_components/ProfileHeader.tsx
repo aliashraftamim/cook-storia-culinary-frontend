@@ -2,6 +2,8 @@
 
 import { Avatar } from "@nextui-org/avatar";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { IoCalendarOutline, IoCheckmarkCircle } from "react-icons/io5";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
@@ -110,55 +112,85 @@ const ProfileHeader = ({ userId }: userId) => {
     }
   }, [user]);
 
+  const displayName = user?.name || singleUser?.username || "Forkful Chef";
+  const handle = "@" + displayName.replace(/\s+/g, "").toLowerCase();
+
   return (
-    <div className="bg-default-100 p-4 border-b border-gray-300 dark:border-gray-700">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center">
+    <div className="border-b border-default-200">
+      {/* Cover */}
+      <div
+        className="h-36 sm:h-48 bg-cover bg-center"
+        style={{
+          backgroundImage:
+            "linear-gradient(135deg, rgba(249,115,22,.85), rgba(22,163,74,.75)), url('https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1200')",
+          backgroundBlendMode: "multiply",
+        }}
+      />
+      <div className="px-4">
+        <div className="flex items-end justify-between -mt-12 sm:-mt-16">
           <Avatar
             isBordered
-            className="w-20 h-20 text-large"
-            radius="sm"
-            src={`${user?.photo || singleUser?.profilePicture}`}
+            className="w-24 h-24 sm:w-32 sm:h-32 ring-4 ring-background"
+            src={`${user?.photo || singleUser?.profilePicture || ""}`}
+            name={displayName}
           />
+          <Link
+            href="/user/update-user-info"
+            className="mb-2 rounded-full border border-default-300 px-4 py-1.5 font-bold text-sm hover:bg-default-100 transition"
+          >
+            Edit profile
+          </Link>
+        </div>
 
-          <div className="ml-6">
-            <div className="flex  items-center gap-2">
-              <h1 className="text-2xl font-bold dark:text-white">
-                {user?.name || singleUser?.username}
-                {user?.isPremium ? (
-                  <span className="ml-2 text-warning inline-block text-[12px] md:text-[14px] font-bold  px-1 shadow-md rounded-sm">
-                    Pro
-                  </span>
-                ) : (
-                  <span className="text-sm text-default-400">
-                    {(user?.role || singleUser?.role) == "user"
-                      ? "Basic User"
-                      : user?.role || singleUser?.role}
-                  </span>
-                )}
-              </h1>{" "}
-            </div>
-            <div className="flex gap-3 text-gray-500 dark:text-gray-400 flex-wrap">
-              <span>
-                <strong className="font-bold text-black dark:text-white">
-                  {totalRecipes}
-                </strong>{" "}
-                Total Recipe
-              </span>
-              <span>
-                <FollowersModal allFollowers={allFollowers} />
-              </span>
-              <span>
-                <strong className="font-bold text-black dark:text-white">
-                  {myFollows}
-                </strong>{" "}
-                following
-                {/* <FollowModal /> */}
-              </span>
-            </div>
-          </div>
+        <h1 className="mt-2 text-xl font-extrabold flex items-center gap-1.5">
+          {displayName}
+          {user?.isPremium && (
+            <span className="text-sky-500" title="Premium">
+              <IoCheckmarkCircle size={20} />
+            </span>
+          )}
+        </h1>
+        <p className="text-default-500 text-[15px]">{handle}</p>
+        <p className="mt-2.5 text-[15px]">
+          Turning ingredients into culinary art 🍴
+          {user?.isPremium ? " · Premium chef" : ""}
+        </p>
+        <p className="mt-2 text-default-500 text-sm flex items-center gap-1.5">
+          <IoCalendarOutline /> Joined Forkful
+        </p>
+
+        <div className="flex gap-5 mt-3 text-[15px]">
+          <span>
+            <strong className="font-extrabold">{totalRecipes}</strong>{" "}
+            <span className="text-default-500">Recipes</span>
+          </span>
+          <span>
+            <strong className="font-extrabold">{myFollows}</strong>{" "}
+            <span className="text-default-500">Following</span>
+          </span>
+          <span className="flex items-center gap-1">
+            <strong className="font-extrabold">{myFollowers}</strong>
+            <FollowersModal allFollowers={allFollowers} />
+          </span>
         </div>
       </div>
+
+      {/* Tabs */}
+      <nav className="flex mt-4">
+        {["Posts", "Replies", "Media", "Likes"].map((tab, i) => (
+          <span
+            key={tab}
+            className={`relative flex-1 text-center py-3 text-[15px] cursor-pointer hover:bg-default-100 transition ${
+              i === 0 ? "font-extrabold" : "font-medium text-default-500"
+            }`}
+          >
+            {tab}
+            {i === 0 && (
+              <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-1 w-14 rounded-full bg-sky-500" />
+            )}
+          </span>
+        ))}
+      </nav>
     </div>
   );
 };
