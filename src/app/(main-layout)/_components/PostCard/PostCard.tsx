@@ -1,7 +1,6 @@
 "use client";
 
 import { Avatar } from "@nextui-org/avatar";
-import { Image } from "@nextui-org/image";
 import moment from "moment";
 import Link from "next/link";
 import { IoEllipsisHorizontal, IoSparkles } from "react-icons/io5";
@@ -62,11 +61,12 @@ const PostCard = ({ recipe, myVote = 0 }: any) => {
 
       {recipe?.imageUrl && (
         <Link href={`/recipe-feed/${recipe?._id}`} className="block mt-2.5">
-          <Image
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
             alt={recipe?.title}
-            className="w-full max-h-[420px] object-cover rounded-2xl border border-default-200"
+            className="w-full aspect-video object-cover rounded-2xl border border-default-200"
+            loading="lazy"
             src={recipe.imageUrl}
-            width="100%"
           />
         </Link>
       )}
