@@ -7,15 +7,13 @@ import { fontSans } from "@/src/config/fonts";
 import { siteConfig } from "@/src/config/site";
 
 import "@/src/styles/globals.css";
-import { ScrollShadow } from "@nextui-org/scroll-shadow";
 import clsx from "clsx";
-import { Metadata, Viewport } from "next";
+import { Viewport } from "next";
 
-import SideMenu from "@/src/components/Shared/CommonSideMenu/SideMenuLeft";
+import MainShell from "@/src/components/Shared/MainShell";
 
 import { ReactNode } from "react";
 
-import SideMenuRight from "@/src/components/Shared/CommonSideMenu/SideMenuRight";
 import { getCurrentUser } from "@/src/services/AuthService";
 import { redirect } from "next/navigation";
 
@@ -44,7 +42,7 @@ export default async function MainLayout({
     <>
       <div
         className={clsx(
-          "min-h-screen  font-sans antialiased max-w-[1420px] mx-auto",
+          "min-h-screen w-full font-sans antialiased",
           fontSans.variable
         )}
       >
@@ -55,22 +53,7 @@ export default async function MainLayout({
             </div>
             <MobileTopBar />
 
-            <div className="flex items-center justify-center lg:gap-10 overflow-hidden lg:mx-5">
-              <div className="lg:w-[25%] lg:block hidden">
-                <SideMenu />
-              </div>
-              <ScrollShadow
-                hideScrollBar
-                className="lg:ml-auto lg:w-[50%] w-full h-screen pb-28 lg:pb-10 mx-auto overflow-x-hidden"
-                isEnabled={false}
-                offset={0}
-              >
-                {children}
-              </ScrollShadow>
-              <div className="lg:w-[25%] lg:block hidden ">
-                <SideMenuRight />
-              </div>
-            </div>
+            <MainShell>{children}</MainShell>
           </div>
         </>
       </div>

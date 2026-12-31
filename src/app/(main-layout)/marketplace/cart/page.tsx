@@ -214,7 +214,7 @@ export default function CartPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 pb-28 lg:pb-6">
+    <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-6 pb-6">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <Link

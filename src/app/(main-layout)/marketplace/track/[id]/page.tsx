@@ -147,7 +147,7 @@ export default function TrackOrderPage({
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6">
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-6">
         <div className="h-96 animate-pulse rounded-2xl bg-default-100" />
       </div>
     );
@@ -155,7 +155,7 @@ export default function TrackOrderPage({
 
   if (!order) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6 pb-28 text-center lg:pb-6">
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-6 pb-6 text-center">
         <p className="text-5xl">🔍</p>
         <h1 className="mt-3 text-xl font-bold">Order not found</h1>
         <p className="mb-5 text-sm text-default-500">
@@ -180,7 +180,7 @@ export default function TrackOrderPage({
     !terminalBad;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6 pb-28 lg:pb-6">
+    <div className="mx-auto w-full max-w-3xl px-4 sm:px-6 py-6 pb-6">
       <div className="mb-4 flex items-center justify-between">
         <Link
           className="inline-flex items-center gap-2 text-sm font-medium text-default-600 hover:text-primary"

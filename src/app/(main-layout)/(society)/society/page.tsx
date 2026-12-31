@@ -242,14 +242,14 @@ const SocietyPage = () => {
             {list.length}
           </span>
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.map(renderCard)}
         </div>
       </section>
     );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-4 pb-24 sm:py-6 lg:pb-8">
+    <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6 pb-6 sm:py-6 lg:pb-8">
       {/* Hero */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 p-5 text-white shadow-md sm:p-7">
         <span
@@ -295,7 +295,7 @@ const SocietyPage = () => {
       {loading ? (
         <div
           aria-label="Loading societies"
-          className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
         >
           {Array.from({ length: 6 }).map((_, i) => (
             <div

@@ -33,7 +33,7 @@ const SocietyMembers = ({
         </h2>
       </div>
 
-      <label className="mt-3 flex items-center gap-2 rounded-full bg-default-100 px-4 py-2.5 transition focus-within:ring-2 focus-within:ring-sky-500">
+      <label className="mt-3 flex items-center gap-2 rounded-full lg:max-w-md bg-default-100 px-4 py-2.5 transition focus-within:ring-2 focus-within:ring-sky-500">
         <IoSearchOutline className="shrink-0 text-default-500" size={18} />
         <input
           className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-default-500"
@@ -45,7 +45,7 @@ const SocietyMembers = ({
       </label>
 
       {filtered.length > 0 ? (
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((member: any) => {
             const memberUser = member?.userId;
             const isAdmin = !!adminId && memberUser?._id === adminId;

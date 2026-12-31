@@ -15,7 +15,7 @@ export default function SocietyHeader({
   societyName?: string;
 }) {
   return (
-    <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 sm:h-56">
+    <div className="relative mx-auto h-40 w-full max-w-5xl overflow-hidden sm:h-56 lg:mt-4 lg:h-64 lg:rounded-3xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 ">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         alt={societyName ? `${societyName} cover` : "Society cover"}

@@ -15,12 +15,13 @@ import { ThemeSwitch } from "../theme-switch";
 export const Navbar = () => {
   return (
     <NextUINavbar
-      className="flex relative z-10 justify-between overflow-hidden"
-      maxWidth="2xl"
+      className="z-40 border-b border-default-100 bg-background/90 backdrop-blur"
+      maxWidth="full"
       position="sticky"
+      classNames={{ wrapper: "mx-auto w-full max-w-[1600px] px-5" }}
     >
       <NavbarContent
-        className="basis-1/5 sm:basis-full p-0 w-[50%]"
+        className="p-0"
         justify="start"
       >
         <NavbarBrand as="li" className="gap-3 max-w-fit">
@@ -28,17 +29,17 @@ export const Navbar = () => {
         
             <Image
               alt="Site logo"
-              className="lg:min-w-[280px] min-w-[230px]"
-              height={100}
+              className="h-10 w-10 rounded-lg object-cover"
+              height={40}
               src="/logo.svg"
-              width={280}
+              width={40}
             />
           </NextLink>
         </NavbarBrand>
       </NavbarContent>
 
       <NavbarContent
-        className="sm:hidde fle basis-1/5 sm:basis-full  w-[50%]"
+        className="flex"
         justify="end"
       >
         <NavbarItem className="flex gap-3 justify-end items-center h-full">

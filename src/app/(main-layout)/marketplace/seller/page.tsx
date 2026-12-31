@@ -325,7 +325,7 @@ export default function SellerDashboardPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 pb-28 lg:pb-6">
+    <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 py-6 pb-6">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
           <Link

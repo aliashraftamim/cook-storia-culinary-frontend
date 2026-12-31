@@ -44,7 +44,7 @@ export default function FoodCard({ food, qtyInCart, onAdd, onDecrement }: Props)
       }`}
     >
       <div
-        className={`relative flex h-36 items-center justify-center bg-gradient-to-br ${gradient} text-7xl`}
+        className={`relative flex aspect-[16/10] max-h-44 items-center justify-center bg-gradient-to-br ${gradient} text-7xl`}
       >
         {isEmoji ? (
           <span aria-hidden className={available ? "" : "grayscale"}>
@@ -78,7 +78,7 @@ export default function FoodCard({ food, qtyInCart, onAdd, onDecrement }: Props)
       </div>
       <div className="flex flex-1 flex-col gap-1 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 font-semibold leading-tight">{food.name}</h3>
+          <h3 className="line-clamp-2 min-w-0 font-semibold leading-tight">{food.name}</h3>
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
             <FaStar className="h-3 w-3" /> {food.rating.toFixed(1)}
             {food.ratingCount != null && (

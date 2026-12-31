@@ -13,7 +13,7 @@ body::-webkit-scrollbar {
 
 /* Ensure scrolling still works */
 body {
-  overflow: scroll;
+  overflow-x: clip;
 }
 
 .primary-text {

@@ -161,7 +161,7 @@ export default function Newsfeed() {
 
   return (
     <div className="mx-auto flex w-full max-w-[640px] flex-col">
-      <Composer />
+      <div className="px-4 lg:px-0"><Composer /></div>
 
       {isLoading ? (
         <div className="px-4 lg:px-0">
@@ -197,7 +197,7 @@ export default function Newsfeed() {
           )}
         </div>
       ) : (
-        <div className="flex flex-col gap-4 px-0 sm:px-4 lg:px-0">{stream}</div>
+        <div className="flex flex-col gap-4 px-4 lg:px-0">{stream}</div>
       )}
 
       {hasMore && !isLoading && items.length > 0 && (

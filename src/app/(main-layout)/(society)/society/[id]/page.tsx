@@ -91,9 +91,9 @@ export default function GroupPage({ params }: any) {
 
   if (loading) {
     return (
-      <div className="min-h-screen pb-10">
+      <div className="pb-10">
         <div className="h-40 w-full animate-pulse bg-default-200 sm:h-56" />
-        <div className="mx-auto w-full max-w-2xl animate-pulse px-4">
+        <div className="mx-auto w-full max-w-5xl animate-pulse px-4 sm:px-6">
           <div className="-mt-10 h-20 w-20 rounded-2xl bg-default-200 ring-4 ring-background" />
           <div className="mt-4 h-6 w-1/2 rounded bg-default-200" />
           <div className="mt-3 flex gap-2">
@@ -110,7 +110,7 @@ export default function GroupPage({ params }: any) {
 
   if (error) {
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 pt-16">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-16 sm:px-6">
         <div className="rounded-2xl border border-default-200 bg-content1 p-8 text-center shadow-sm">
           <IoInformationCircleOutline
             className="mx-auto text-default-400"
@@ -155,13 +155,13 @@ export default function GroupPage({ params }: any) {
   ) : null;
 
   return (
-    <div className="min-h-screen pb-10">
+    <div className="pb-10">
       <SocietyHeader
         coverImage={society?.coverImage}
         societyName={society?.societyName}
       />
 
-      <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6">
         {/* Identity */}
         <div className="flex items-end justify-between gap-3">
           <Avatar
@@ -214,10 +214,10 @@ export default function GroupPage({ params }: any) {
         )}
 
         {/* Sticky pill tabs */}
-        <div className="sticky top-0 z-20 -mx-4 mt-5 border-b border-default-200 bg-background/85 px-4 py-2.5 backdrop-blur-md">
+        <div className="sticky top-14 z-20 -mx-4 lg:top-16 sm:-mx-6 mt-5 border-b border-default-200 bg-background/85 px-4 py-2.5 backdrop-blur-md sm:px-6">
           <div
             aria-label="Society sections"
-            className="flex gap-1 rounded-full bg-default-100 p-1"
+            className="flex gap-1 rounded-full bg-default-100 p-1 lg:w-fit"
             role="tablist"
           >
             {tabs.map((tab) => {
@@ -227,7 +227,7 @@ export default function GroupPage({ params }: any) {
                 <button
                   key={tab.id}
                   aria-selected={active}
-                  className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[13px] font-bold transition active:scale-95 sm:text-sm ${
+                  className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full min-w-0 px-1 py-2 text-xs sm:px-2 sm:text-sm lg:flex-none lg:px-6 font-bold transition active:scale-95 sm:text-sm ${
                     active
                       ? "bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 text-white shadow-sm"
                       : "text-default-600 hover:text-foreground"
@@ -255,12 +255,68 @@ export default function GroupPage({ params }: any) {
         {/* Tab panels (only the active one mounts, as with NextUI Tabs) */}
         <div className="mt-4">
           {activeTab === "posts" && (
-            <div className="space-y-4">
-              <CreateSocietyPost
-                currentSocietyMember={currentMember}
-                societyId={params?.id}
-              />
-              <SocietyPost societyId={params?.id} />
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="min-w-0 space-y-4">
+                <CreateSocietyPost
+                  currentSocietyMember={currentMember}
+                  societyId={params?.id}
+                />
+                <SocietyPost societyId={params?.id} />
+              </div>
+              <aside className="sticky top-36 hidden space-y-4 xl:block">
+                <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+                  <h2 className="text-sm font-extrabold">About</h2>
+                  <p className="mt-2 line-clamp-4 text-sm leading-relaxed text-default-600">
+                    {society?.description || "No description yet."}
+                  </p>
+                  <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-default-500">
+                    <IoPeopleOutline size={14} /> {members.length} member
+                    {members.length === 1 ? "" : "s"} ·{" "}
+                    <span className="capitalize">
+                      {society?.privacyType || "Public"}
+                    </span>
+                  </p>
+                </section>
+                <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-extrabold">Members</h2>
+                    <button
+                      className="text-xs font-bold text-sky-600 hover:underline dark:text-sky-400"
+                      type="button"
+                      onClick={() => setActiveTab("members")}
+                    >
+                      See all
+                    </button>
+                  </div>
+                  <ul className="mt-3 space-y-2.5">
+                    {members.slice(0, 6).map((member: any) => (
+                      <li
+                        key={member?._id}
+                        className="flex min-w-0 items-center gap-2.5"
+                      >
+                        <Avatar
+                          className="h-8 w-8 shrink-0"
+                          name={member?.userId?.username}
+                          src={member?.userId?.profilePicture}
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sm font-semibold capitalize">
+                          {member?.userId?.username || "Member"}
+                        </span>
+                        {member?.role && (
+                          <span className="shrink-0 rounded-full bg-default-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-default-500">
+                            {member.role}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                    {members.length === 0 && (
+                      <li className="text-sm text-default-500">
+                        No members yet.
+                      </li>
+                    )}
+                  </ul>
+                </section>
+              </aside>
             </div>
           )}
 
