@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaArrowLeft, FaShoppingCart } from "react-icons/fa";
 import { toast } from "sonner";
 
@@ -11,12 +11,14 @@ import CartPanel, {
   type CheckoutInput,
 } from "@/src/components/marketplace/CartPanel";
 import StripeCardForm from "@/src/components/marketplace/StripeCardForm";
-import { formatPrice, loadCart, saveCart } from "@/src/lib/marketplace";
+import { MAX_QTY, formatPrice, loadCart, saveCart } from "@/src/lib/marketplace";
 import {
   cancelOrder,
   confirmOrderPayment,
   createOrderPaymentIntent,
   placeOrder,
+  savePendingPaymentReturn,
+  takePendingPaymentReturn,
 } from "@/src/services/MarketplaceService";
 import type { CartItem, FoodItem, Order } from "@/src/types/marketplace";
 
@@ -49,6 +51,45 @@ export default function CartPage() {
     setLoaded(true);
   }, []);
 
+  // Stripe redirect return to the cart page: confirm server-side and
+  // go to tracking. The order id comes from the saved pending info.
+  const returnHandled = useRef(false);
+  useEffect(() => {
+    if (returnHandled.current) return;
+    const search = new URLSearchParams(window.location.search);
+    const paymentIntentId = search.get("payment_intent");
+    if (!paymentIntentId) return;
+    returnHandled.current = true;
+    const redirectStatus = search.get("redirect_status");
+    window.history.replaceState(null, "", window.location.pathname);
+    const pendingInfo = takePendingPaymentReturn();
+    if (redirectStatus && redirectStatus !== "succeeded") {
+      toast.error(
+        "Payment was not completed. Your cart is untouched — try paying again from My Orders."
+      );
+      return;
+    }
+    if (!pendingInfo?.orderId) {
+      toast.info("Payment received — check My Orders for your order status.");
+      router.push("/marketplace/orders");
+      return;
+    }
+    confirmOrderPayment(pendingInfo.orderId, { paymentIntentId })
+      .then(() => {
+        setCart([]);
+        saveCart([]);
+        toast.success("Payment successful — order placed! 🎉");
+        router.push(`/marketplace/track/${pendingInfo.orderId}`);
+      })
+      .catch((err: any) => {
+        toast.error(
+          err?.message ||
+            "Payment confirmation failed. If money was deducted, do not pay again — check My Orders."
+        );
+        router.push(`/marketplace/track/${pendingInfo.orderId}`);
+      });
+  }, [router]);
+
   useEffect(() => {
     if (loaded) saveCart(cart);
   }, [cart, loaded]);
@@ -57,6 +98,7 @@ export default function CartPage() {
     setCart((prev) =>
       prev.map((i) =>
         i.food.id === food.id &&
+        i.qty < MAX_QTY &&
         (food.stock == null || i.qty < food.stock)
           ? { ...i, qty: i.qty + 1 }
           : i
@@ -87,6 +129,10 @@ export default function CartPage() {
       const { clientSecret: secret } = await createOrderPaymentIntent(
         pendingPayment.order.id
       );
+      savePendingPaymentReturn({
+        orderId: pendingPayment.order.id,
+        kind: "order",
+      });
       if (!secret) throw new Error("No client secret returned");
       setClientSecret(secret);
     } catch (err: any) {
@@ -142,6 +188,7 @@ export default function CartPage() {
 
   const handlePaymentSuccess = async (paymentIntentId: string) => {
     if (!pending) return;
+    takePendingPaymentReturn();
     try {
       const order = await confirmOrderPayment(pending.order.id, {
         paymentIntentId,

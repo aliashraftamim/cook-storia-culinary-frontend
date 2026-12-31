@@ -6,6 +6,7 @@ import { FaArrowLeft, FaPlus, FaStore } from "react-icons/fa";
 import { toast } from "sonner";
 
 import CartBadge from "@/src/components/marketplace/CartBadge";
+import { useUser } from "@/src/context/user.provider";
 import { PaymentBadge, StatusChip } from "@/src/components/marketplace/StatusChip";
 import {
   CATEGORIES,
@@ -33,6 +34,7 @@ const btnDanger =
   "rounded-full border border-danger px-4 py-2 text-sm font-medium text-danger transition active:scale-95 disabled:opacity-50";
 
 export default function SellerDashboardPage() {
+  const { user } = useUser();
   const [orders, setOrders] = useState<Order[]>([]);
   const [foods, setFoods] = useState<FoodItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,14 +49,37 @@ export default function SellerDashboardPage() {
     name: "",
     price: "",
     category: "Biryani",
+    kitchenName: "",
     description: "",
     image: "🍽️",
     prepTimeMins: "20",
   });
+
+  // Kitchen name defaults to the seller's name (backend requires it).
+  useEffect(() => {
+    if (user?.name) {
+      setFoodForm((prev) =>
+        prev.kitchenName ? prev : { ...prev, kitchenName: user.name }
+      );
+    }
+  }, [user?.name]);
   const [addingFood, setAddingFood] = useState(false);
 
   const refreshOrders = useCallback(async () => {
-    const result = await getSellerOrders();
+    let result;
+    try {
+      result = await getSellerOrders();
+    } catch (err: any) {
+      // Auth errors surface instead of looking like offline mode.
+      setFromApi(false);
+      setError(
+        err?.status === 401 || err?.status === 403
+          ? "Unauthorized — please log in again to see seller orders."
+          : err?.message || "Could not load seller orders."
+      );
+      setLoading(false);
+      return;
+    }
     if (knownOrderIds.current) {
       const fresh = result.orders.filter(
         (o) => !knownOrderIds.current?.has(o.id) && o.status === "placed"
@@ -72,7 +97,11 @@ export default function SellerDashboardPage() {
   }, []);
 
   const refreshFoods = useCallback(async () => {
-    const { foods: result } = await getFoodItems();
+    // Include own unavailable foods so toggling one off doesn't make
+    // it vanish from the menu after reload.
+    const { foods: result } = await getFoodItems({
+      includeUnavailable: true,
+    });
     setFoods(result);
   }, []);
 
@@ -128,19 +157,22 @@ export default function SellerDashboardPage() {
         name: foodForm.name.trim(),
         price,
         category: foodForm.category,
+        kitchenName:
+          foodForm.kitchenName.trim() || user?.name || "My Kitchen",
         description: foodForm.description.trim() || undefined,
         image: foodForm.image.trim() || "🍽️",
         prepTimeMins: Number(foodForm.prepTimeMins) || 20,
       });
       setFoods((prev) => [food, ...prev.filter((f) => f.id !== food.id)]);
-      setFoodForm({
+      setFoodForm((prev) => ({
         name: "",
         price: "",
         category: "Biryani",
+        kitchenName: prev.kitchenName,
         description: "",
         image: "🍽️",
         prepTimeMins: "20",
-      });
+      }));
       toast.success(`Added ${food.name} to the menu 🍽️`);
     } catch (err: any) {
       toast.error(err?.message || "Could not add food");
@@ -425,6 +457,14 @@ export default function SellerDashboardPage() {
               </option>
             ))}
           </select>
+          <input
+            className={inputCls}
+            placeholder="Kitchen name (defaults to your name)"
+            value={foodForm.kitchenName}
+            onChange={(e) =>
+              setFoodForm({ ...foodForm, kitchenName: e.target.value })
+            }
+          />
           <div className="flex gap-2">
             <input
               aria-label="Emoji"

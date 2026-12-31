@@ -2,7 +2,6 @@
 
 import { Avatar } from "@nextui-org/avatar";
 import { useEffect, useState } from "react";
-import { IoHeartOutline, IoChatbubbleOutline } from "react-icons/io5";
 
 const timeAgo = (iso: string) => {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -87,24 +86,16 @@ const UserComments = ({ opinion }: { opinion: any }) => {
               ) : (
                 <p className="text-[15px] break-words mt-0.5">{comment.text}</p>
               )}
-              <div className="flex items-center gap-5 mt-1.5 text-default-500 text-xs">
-                <span className="flex items-center gap-1 hover:text-sky-500 cursor-pointer">
-                  <IoChatbubbleOutline size={15} /> Reply
-                </span>
-                <span className="flex items-center gap-1 hover:text-rose-500 cursor-pointer">
-                  <IoHeartOutline size={15} />
-                </span>
-                {mine && editingId !== comment._id && (
-                  <>
+              {mine && editingId !== comment._id && (
+                <div className="flex items-center gap-5 mt-1.5 text-default-500 text-xs">
                     <button className="hover:underline" onClick={() => { setEditingId(comment._id); setDraft(comment.text); }}>
                       Edit
                     </button>
                     <button className="text-danger hover:underline" onClick={() => { if (window.confirm("Delete this comment? This cannot be undone.")) deleteComment(comment._id); }}>
                       Delete
                     </button>
-                  </>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
         );

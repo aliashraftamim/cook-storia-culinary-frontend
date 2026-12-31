@@ -13,6 +13,7 @@ import {
 
 import {
   FREE_DELIVERY_ABOVE,
+  MAX_QTY,
   MIN_ORDER,
   calcTotals,
   formatPrice,
@@ -216,7 +217,7 @@ export default function CartPanel({
                 <button
                   aria-label={`Add one ${food.name}`}
                   className="rounded-full border border-default-300 p-1.5 hover:border-primary disabled:opacity-40"
-                  disabled={food.stock != null && qty >= food.stock}
+                  disabled={qty >= MAX_QTY || (food.stock != null && qty >= food.stock)}
                   onClick={() => onAdd(food)}
                 >
                   <FaPlus className="h-3 w-3" />
@@ -275,7 +276,7 @@ export default function CartPanel({
               <FaTag className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-default-400" />
               <input
                 className={`${inputCls} pl-9 uppercase`}
-                placeholder="Coupon code (try WELCOME10)"
+                placeholder="Coupon code (try SAVORIA10)"
                 value={couponInput}
                 onChange={(e) => setCouponInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && applyCoupon()}

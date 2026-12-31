@@ -5,6 +5,7 @@ import { IoAdd } from "react-icons/io5";
 import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
+import { authHeaders } from "@/src/services/authHeaders";
 
 /** "Your story" circle — same size as story circles, tap to add. */
 const AddStory = ({ setRefacing }: any) => {
@@ -12,7 +13,13 @@ const AddStory = ({ setRefacing }: any) => {
   const { user } = useUser();
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!user || !e.target.files?.length) return;
+    const input = e.target;
+    if (!e.target.files?.length) return;
+    if (!user) {
+      toast.error("Please log in to add a story");
+      input.value = "";
+      return;
+    }
     const file = e.target.files[0];
     if (file.size / (1024 * 1024) > 8) {
       toast.error("Image size exceeds 8MB. Please upload a smaller file.");
@@ -25,7 +32,11 @@ const AddStory = ({ setRefacing }: any) => {
       setIsUploading(true);
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_BASE_API}/story/create`,
-        { method: "POST", body: formData }
+        {
+          method: "POST",
+          headers: await authHeaders(),
+          body: formData,
+        }
       );
       if (response.ok) {
         toast.success("Story added!");
@@ -37,6 +48,7 @@ const AddStory = ({ setRefacing }: any) => {
       toast.error("An error occurred.");
     } finally {
       setIsUploading(false);
+      input.value = "";
     }
   };
 

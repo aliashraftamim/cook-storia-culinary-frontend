@@ -4,7 +4,10 @@ import { Avatar } from "@nextui-org/avatar";
 import { useEffect, useState } from "react";
 import { IoChatbubbleOutline, IoPaperPlane } from "react-icons/io5";
 
+import { toast } from "sonner";
+
 import { useUser } from "@/src/context/user.provider";
+import { normalizeId } from "@/src/lib/ids";
 import {
   createSocietyComment,
   getSocietyPostComment,
@@ -114,11 +117,14 @@ const SocietyComment = ({ post }: { post: any }) => {
     }
   }, [post?._id, user, post]);
 
+  const societyId = normalizeId(post?.societyId);
+
   const getCurrentSocietyUser = async () => {
+    if (!user?.id || !societyId) return;
     try {
       const result = await getCurrentSocietyUserByUserIdAndSocietyID(
-        post?.societyId,
-        user?.id
+        societyId,
+        user.id
       );
 
       if (result?.success) {
@@ -170,8 +176,20 @@ const SocietyComment = ({ post }: { post: any }) => {
     }
   };
 
+  const requireMember = () => {
+    if (!user?.id) {
+      toast.error("Log in to comment");
+      return false;
+    }
+    if (!currentUser?._id) {
+      toast.error("Join this society to comment");
+      return false;
+    }
+    return true;
+  };
+
   const handleCommentSubmit = async () => {
-    if (!comment.trim()) return;
+    if (!comment.trim() || !requireMember()) return;
 
     const payload = {
       comment,
@@ -185,11 +203,12 @@ const SocietyComment = ({ post }: { post: any }) => {
       getComments();
     } catch (error) {
       console.error("Error submitting comment:", error);
+      toast.error("Comment failed — please try again");
     }
   };
 
   const handleReplySubmit = async (parentCommentId: string) => {
-    if (!reply.trim()) return;
+    if (!reply.trim() || !requireMember()) return;
 
     const payload = {
       comment: reply,
@@ -204,11 +223,12 @@ const SocietyComment = ({ post }: { post: any }) => {
       getReplies(parentCommentId);
     } catch (error) {
       console.error("Error submitting reply:", error);
+      toast.error("Reply failed — please try again");
     }
   };
 
   const handleNestedReplySubmit = async (parentReplyId: string) => {
-    if (!nestedReply.trim()) return;
+    if (!nestedReply.trim() || !requireMember()) return;
 
     const payload = {
       comment: nestedReply,
@@ -223,6 +243,7 @@ const SocietyComment = ({ post }: { post: any }) => {
       getNestedReplies(parentReplyId);
     } catch (error) {
       console.error("Error submitting nested reply:", error);
+      toast.error("Reply failed — please try again");
     }
   };
 
@@ -331,7 +352,7 @@ const SocietyComment = ({ post }: { post: any }) => {
       <div className="mt-4">
         <CommentInput
           {...myAvatar}
-          placeholder="Drop your comments"
+          placeholder={user ? "Drop your comments" : "Log in to comment"}
           value={comment}
           onChange={setComment}
           onSubmit={handleCommentSubmit}

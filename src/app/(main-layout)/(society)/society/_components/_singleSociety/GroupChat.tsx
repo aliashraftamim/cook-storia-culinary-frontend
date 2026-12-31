@@ -22,8 +22,11 @@ export default function GroupChat({
   const [messages, setMessages] = useState<any[]>([]);
   const [text, setText] = useState("");
   const [joined, setJoined] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
   const lastRef = useRef<string | undefined>(undefined);
+  const joinedRef = useRef(false);
 
   const call = useCallback(async (path: string, init?: RequestInit) => {
     const res = await fetch(`${API}/society-chat/${societyId}${path}`, {
@@ -38,20 +41,25 @@ export default function GroupChat({
   useEffect(() => {
     if (!user) return;
     let alive = true;
+    setJoinError(null);
     (async () => {
       try {
         await call("/join", { method: "POST" });
         if (!alive) return;
         setJoined(true);
+        joinedRef.current = true;
         const msgs = await call("/messages");
         if (!alive) return;
         setMessages(msgs);
         lastRef.current = msgs.at(-1)?.createdAt;
       } catch (e: any) {
-        toast.error(e.message);
+        if (!alive) return;
+        setJoined(false);
+        setJoinError(e?.message || "Could not join the group chat");
       }
     })();
     const timer = setInterval(async () => {
+      if (!lastRef.current && !joinedRef.current) return;
       try {
         const after = lastRef.current ? `?after=${encodeURIComponent(lastRef.current)}` : "";
         const msgs = await call(`/messages${after}`);
@@ -62,7 +70,7 @@ export default function GroupChat({
       } catch {}
     }, 3000);
     return () => { alive = false; clearInterval(timer); };
-  }, [user, call]);
+  }, [user, call, retryCount]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -121,10 +129,28 @@ export default function GroupChat({
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto bg-default-50/60 px-4 py-3">
-        {!joined && (
+        {!joined && !joinError && (
           <p className="animate-pulse pt-8 text-center text-sm text-default-500">
             Joining group...
           </p>
+        )}
+        {!joined && joinError && (
+          <div className="pt-10 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-500/10 text-rose-500">
+              <IoChatbubblesOutline size={26} />
+            </span>
+            <p className="mt-4 font-extrabold">Couldn&apos;t join the chat</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-default-500">
+              {joinError}
+            </p>
+            <button
+              className="mt-4 rounded-full bg-sky-500 px-5 py-2 text-sm font-bold text-white transition hover:bg-sky-600 active:scale-95"
+              type="button"
+              onClick={() => setRetryCount((c) => c + 1)}
+            >
+              Try again
+            </button>
+          </div>
         )}
         {joined && messages.length === 0 && (
           <div className="pt-10 text-center">
@@ -180,14 +206,15 @@ export default function GroupChat({
         <input
           className="min-w-0 flex-1 rounded-full bg-default-100 px-4 py-2.5 text-[15px] outline-none transition placeholder:text-default-500 focus:ring-2 focus:ring-sky-500"
           maxLength={1000}
-          placeholder="Message the group..."
+          disabled={!joined}
+          placeholder={joined ? "Message the group..." : "Join the chat to message"}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <button
           aria-label="Send"
           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white transition hover:bg-sky-600 active:scale-90 disabled:opacity-40"
-          disabled={!text.trim()}
+          disabled={!joined || !text.trim()}
           type="submit"
         >
           <IoPaperPlane size={18} />

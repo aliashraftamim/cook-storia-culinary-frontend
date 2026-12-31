@@ -9,6 +9,7 @@ import FoodCard from "@/src/components/marketplace/FoodCard";
 import {
   CATEGORIES,
   CATEGORY_EMOJI,
+  MAX_QTY,
   calcTotals,
   formatPrice,
   loadCart,
@@ -85,6 +86,7 @@ export default function MarketplacePage() {
     setCart((prev) => {
       const existing = prev.find((i) => i.food.id === food.id);
       if (existing) {
+        if (existing.qty >= MAX_QTY) return prev;
         if (food.stock != null && existing.qty >= food.stock) return prev;
         return prev.map((i) =>
           i.food.id === food.id ? { ...i, qty: i.qty + 1 } : i

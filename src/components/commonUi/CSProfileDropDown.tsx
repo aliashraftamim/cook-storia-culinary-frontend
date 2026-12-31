@@ -19,13 +19,12 @@ export default function CSProfileDropDown() {
   const router = useRouter();
   const { user: currentUser, setIsUserLoading } = useUser();
 
-  const handleLogout = () => {
-    logoutUser();
+  const handleLogout = async () => {
+    await logoutUser();
     setIsUserLoading(true);
-    if (!currentUser) {
-      toast.success("Logged out!!");
-    }
+    toast.success("Logged out");
     router.push("/login");
+    router.refresh();
   };
 
   const userPages = [
@@ -123,15 +122,16 @@ export default function CSProfileDropDown() {
   ];
 
   return (
-    <div className="flex items-center gap-4 h-[100vh] z-50">
+    <div className="flex items-center gap-4 z-50">
       <Dropdown backdrop="blur" placement="bottom-start" size="lg">
         {currentUser ? (
           <DropdownTrigger className="size-14 cursor-pointer">
             <Avatar
               isBordered
+              name={currentUser.name}
               radius="sm"
               size="md"
-              src={`${currentUser.photo}`}
+              src={currentUser.photo || undefined}
             />
           </DropdownTrigger>
         ) : (

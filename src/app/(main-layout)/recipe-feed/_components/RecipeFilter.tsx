@@ -97,7 +97,7 @@ const RecipeFilter = ({
                         {["cookingTime", "preparationTime"].map(
                           (item: any, i: number) => (
                             <Controller
-                              key={item + i}
+                              key={item}
                               control={filterControl}
                               name={item}
                               render={({ field }) => (
@@ -161,7 +161,7 @@ const RecipeFilter = ({
                                 selectionMode="multiple"
                               >
                                 {recipeCategories.map((item, i) => (
-                                  <SelectItem key={item + i}>{item}</SelectItem>
+                                  <SelectItem key={item} value={item}>{item}</SelectItem>
                                 ))}
                               </Select>
                             )}
@@ -182,7 +182,7 @@ const RecipeFilter = ({
                                 onChange={field.onChange}
                               >
                                 {recipeCuisines.map((item, i) => (
-                                  <SelectItem key={item + i}>{item}</SelectItem>
+                                  <SelectItem key={item} value={item}>{item}</SelectItem>
                                 ))}
                               </Select>
                             )}
@@ -202,7 +202,7 @@ const RecipeFilter = ({
                                 onChange={field.onChange}
                               >
                                 {recipeTags.map((item, i) => (
-                                  <SelectItem key={item + i}>{item}</SelectItem>
+                                  <SelectItem key={item} value={item}>{item}</SelectItem>
                                 ))}
                               </Select>
                             )}

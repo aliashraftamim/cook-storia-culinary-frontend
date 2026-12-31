@@ -19,6 +19,7 @@ import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 const SignUp = () => {
   const [isVisible, setIsVisible] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const toggleVisibility = () => setIsVisible(!isVisible);
 
   // Using react-hook-form
@@ -28,32 +29,46 @@ const SignUp = () => {
     formState: { errors },
   } = useForm<IUserFormInfo>({
     defaultValues: {
-      username: "Ali Ashraf Tamim",
-      email: "aliashraf@gmail.com",
-      password: "123456",
-      profilePicture:
-        "https://img.freepik.com/free-psd/3d-illustration-human-avatar-profile_23-2150671122.jpg?t=st=1728475368~exp=1728478968~hmac=62789df160b00c4cb25a1e8c632f3fbcb154a5a5b2fdf8fff53037af9967688b&w=740",
+      username: "",
+      email: "",
+      password: "",
+      profilePicture: "",
     },
   });
   const router = useRouter();
   const { setIsUserLoading } = useUser();
 
   const onSubmit: SubmitHandler<IUserFormInfo> = async (formData) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     try {
+      const username = formData.username.trim();
       const { data }: any = await nexiosInstance.post("/user/create-user", {
-        ...formData,
+        username,
+        email: formData.email.trim(),
+        password: formData.password,
+        // Profile photo is optional: fall back to a generated initials
+        // avatar instead of shipping an expiring stock-photo URL.
+        profilePicture:
+          formData.profilePicture?.trim() ||
+          `https://ui-avatars.com/api/?name=${encodeURIComponent(username)}&background=14532d&color=fff`,
         role: "user",
       });
 
       if (data.success) {
         setIsUserLoading(true);
-        toast.success("Registration successful!");
+        toast.success("Registration successful! Please log in.");
         router.push("/login");
       } else {
-        toast.error("Failed to register");
+        toast.error(data?.message || "Failed to register");
       }
-    } catch (error) {
-      toast.error("An error occurred. Please try again.");
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          "An error occurred. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -91,7 +106,7 @@ const SignUp = () => {
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="Email"
           placeholder="you@example.com"
-          {...register("email", { required: "Email is required" })}
+          {...register("email", { required: "Email is required", pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email address" } })}
           startContent={
             <IoMail className="text-2xl text-gray-600 pointer-events-none flex-shrink-0" />
           }
@@ -103,7 +118,7 @@ const SignUp = () => {
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="Password"
           placeholder="Enter your password"
-          {...register("password", { required: "Password is required" })}
+          {...register("password", { required: "Password is required", minLength: { value: 6, message: "Password must be at least 6 characters" } })}
           endContent={
             <button
               aria-label="toggle password visibility"
@@ -129,11 +144,9 @@ const SignUp = () => {
 
         <Input
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
-          label="Profile URL"
-          placeholder="image.com"
-          {...register("profilePicture", {
-            required: "Profile picture URL is required",
-          })}
+          label="Profile photo URL (optional)"
+          placeholder="example.com/photo.jpg"
+          {...register("profilePicture")}
           startContent={
             <div className="pointer-events-none flex items-center">
               <span className="text-default-400 text-small">https://</span>
@@ -148,10 +161,12 @@ const SignUp = () => {
         <Button
           className="w-full text-white bg-black hover:bg-gray-800 transition-colors duration-300"
           color="primary"
+          isDisabled={isSubmitting}
+          isLoading={isSubmitting}
           type="submit"
           variant="shadow"
         >
-          Register
+          {isSubmitting ? "Creating account..." : "Register"}
         </Button>
 
         <div className="text-center">

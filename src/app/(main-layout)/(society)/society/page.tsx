@@ -13,6 +13,7 @@ import {
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
+import { normalizeId } from "@/src/lib/ids";
 import { useUser } from "@/src/context/user.provider";
 import {
   connectSociety,
@@ -50,19 +51,27 @@ const SocietyPage = () => {
   const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data }: any = await nexiosInstance.get("/society");
+  const fetchSocieties = async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const { data }: any = await nexiosInstance.get("/society");
 
-        setSocieties(data?.data ?? []);
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    })();
+      if (!data?.success) throw new Error(data?.message);
+      setSocieties(data?.data ?? []);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSocieties();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Membership comes from the connected-societies endpoint (same source as
@@ -87,7 +96,8 @@ const SocietyPage = () => {
   }, [user?.id]);
 
   const isMine = (society: any) =>
-    joinedIds.has(society._id) || (!!user?.id && society.admin === user.id);
+    joinedIds.has(society._id) ||
+    (!!user?.id && normalizeId(society.admin) === user.id);
 
   const join = async (society: any) => {
     if (!user?.id) {
@@ -96,6 +106,11 @@ const SocietyPage = () => {
       return;
     }
     if (joiningId) return;
+    if ((society.privacyType ?? "").toLowerCase() === "private") {
+      toast.error("This is a private society — joining is by invitation only");
+
+      return;
+    }
 
     setJoiningId(society._id);
     setJoinedIds((prev) => new Set(prev).add(society._id)); // optimistic
@@ -138,7 +153,7 @@ const SocietyPage = () => {
 
   const renderCard = (society: any) => {
     const joined = isMine(society);
-    const isAdmin = !!user?.id && society.admin === user.id;
+    const isAdmin = !!user?.id && normalizeId(society.admin) === user.id;
     const members = memberCountOf(society);
     const isPrivate = (society.privacyType ?? "").toLowerCase() === "private";
 
@@ -218,7 +233,7 @@ const SocietyPage = () => {
                 type="button"
                 onClick={() => join(society)}
               >
-                {joiningId === society._id ? "Joining…" : "Join"}
+                {joiningId === society._id ? "Joining…" : isPrivate ? "Private" : "Join"}
               </button>
             )}
             <Link
@@ -275,7 +290,7 @@ const SocietyPage = () => {
                 communities to cook along with.
               </p>
             </div>
-            <CreateSocietyModal triggerClassName="bg-white text-rose-600 shadow hover:bg-white/90 dark:text-rose-600" />
+            <CreateSocietyModal onCreated={fetchSocieties} triggerClassName="bg-white text-rose-600 shadow hover:bg-white/90 dark:text-rose-600" />
           </div>
           <label className="relative mt-4 block max-w-xl">
             <IoSearchOutline
@@ -313,6 +328,25 @@ const SocietyPage = () => {
             </div>
           ))}
         </div>
+      ) : loadError ? (
+        <div className="px-6 pt-16 text-center">
+          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-500/10 text-3xl text-rose-500">
+            <IoPeopleOutline />
+          </span>
+          <h2 className="mt-4 text-xl font-extrabold">
+            Couldn&apos;t load societies
+          </h2>
+          <p className="mx-auto mt-1 max-w-sm text-default-500">
+            Something went wrong while fetching societies.
+          </p>
+          <button
+            className="mt-5 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 active:scale-[0.98]"
+            type="button"
+            onClick={fetchSocieties}
+          >
+            Try again
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="px-6 pt-16 text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-sky-500/10 text-3xl text-sky-500">
@@ -325,7 +359,7 @@ const SocietyPage = () => {
               : "No societies yet — be the first to start one."}
           </p>
           <div className="mt-5 flex justify-center">
-            <CreateSocietyModal />
+            <CreateSocietyModal onCreated={fetchSocieties} />
           </div>
         </div>
       ) : (

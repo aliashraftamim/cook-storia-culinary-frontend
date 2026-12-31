@@ -17,13 +17,19 @@ const SideMenuRight = () => {
   const [error, setError] = useState<string | null>(null);
   const { user: currentUser } = useUser();
 
+  const [loadingUsers, setLoadingUsers] = useState(true);
+
   const getAllUsers = async () => {
+    setLoadingUsers(true);
+    setError(null);
     try {
       const { data }: any = await nexiosInstance.get("/auth/user");
 
       setAllUser(data);
     } catch (err) {
-      setError("Failed to fetch users.");
+      setError("Couldn't load chefs to follow.");
+    } finally {
+      setLoadingUsers(false);
     }
   };
 
@@ -68,8 +74,21 @@ const SideMenuRight = () => {
             <AllSocieties />
           </div>
           <h3 className="text-xl font-bold mb-4">Follow Chef</h3>
-          {!allUser ? (
+          {loadingUsers ? (
             <UserSkeleton />
+          ) : error ? (
+            <div className="rounded-2xl bg-default-100 p-4 text-center">
+              <p className="text-sm text-default-500">{error}</p>
+              <button
+                className="mt-2 rounded-full bg-sky-500 px-4 py-1.5 text-sm font-bold text-white hover:bg-sky-600 transition"
+                type="button"
+                onClick={getAllUsers}
+              >
+                Try again
+              </button>
+            </div>
+          ) : !allUser?.data?.length ? (
+            <p className="text-sm text-default-500">No chefs to suggest yet.</p>
           ) : (
             <div className="flex flex-col gap-3   ">
               {allUser?.data?.map((user: any, i: number) => (

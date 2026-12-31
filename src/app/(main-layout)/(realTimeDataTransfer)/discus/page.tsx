@@ -21,9 +21,12 @@ const timeLabel = (iso?: string) => {
 
 /** Twitter-style direct messages. */
 export default function MessagesPage() {
-  const { user } = useUser();
+  const { user, isUserLoading } = useUser();
   const [conversations, setConversations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [conversationsError, setConversationsError] = useState<string | null>(null);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+  const [messagesError, setMessagesError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [active, setActive] = useState<any>(null);
   const [messages, setMessages] = useState<any[]>([]);
@@ -43,12 +46,21 @@ export default function MessagesPage() {
 
   const loadConversations = useCallback(async () => {
     try {
-      setConversations(await call("/conversations"));
+      const data = await call("/conversations");
+      setConversations(Array.isArray(data) ? data : []);
+      setConversationsError(null);
     } catch {
+      setConversationsError("Couldn't load your messages.");
     } finally {
       setLoading(false);
     }
   }, [call]);
+
+  const retryConversations = useCallback(() => {
+    setLoading(true);
+    setConversationsError(null);
+    loadConversations();
+  }, [loadConversations]);
 
   useEffect(() => {
     if (user) loadConversations();
@@ -58,15 +70,20 @@ export default function MessagesPage() {
     if (!active) return;
     let alive = true;
     lastRef.current = undefined;
+    setMessages([]);
+    setMessagesError(null);
+    setMessagesLoading(true);
     (async () => {
       try {
         const msgs = await call(`/${active._id}/messages`);
         if (!alive) return;
-        setMessages(msgs);
+        setMessages(Array.isArray(msgs) ? msgs : []);
         lastRef.current = msgs.at(-1)?.createdAt;
         loadConversations();
       } catch (e: any) {
-        toast.error(e.message);
+        if (alive) setMessagesError("Couldn't load this conversation.");
+      } finally {
+        if (alive) setMessagesLoading(false);
       }
     })();
     const timer = setInterval(async () => {
@@ -110,7 +127,32 @@ export default function MessagesPage() {
     }
   };
 
-  if (!user) return <p className="p-4 text-default-500">Log in to see messages.</p>;
+  if (isUserLoading && !user) {
+    return (
+      <div className="animate-pulse" aria-busy="true">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex gap-3 px-4 py-3.5 border-b border-default-100">
+            <div className="w-12 h-12 rounded-full bg-default-200 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-1/3 rounded bg-default-200" />
+              <div className="h-3 w-2/3 rounded bg-default-200" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="px-4 py-16 text-center">
+        <p className="font-extrabold">Log in to see messages</p>
+        <p className="mt-1 text-sm text-default-500">
+          Your conversations live here once you&apos;re signed in.
+        </p>
+      </div>
+    );
+  }
 
   if (active) {
     return (
@@ -119,24 +161,39 @@ export default function MessagesPage() {
           <button onClick={() => setActive(null)} aria-label="Back" className="p-1.5 -ml-1.5 rounded-full hover:bg-default-100">
             <IoArrowBack size={20} />
           </button>
-          <Avatar src={active.profilePicture} name={active.username} />
+          <Avatar src={active.profilePicture} name={active.username || "Chef"} />
           <div>
             <p className="font-extrabold leading-tight flex items-center gap-1">
-              {active.username}
+              {active.username || "Savoria Chef"}
               {active.isPremium && <IoCheckmarkCircle className="text-sky-500" />}
             </p>
             <p className="text-sm text-default-500 leading-tight">
-              @{active.username.replace(/\s+/g, "").toLowerCase()}
+              @{(active.username || "chef").replace(/\s+/g, "").toLowerCase()}
             </p>
           </div>
         </header>
 
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
-          {messages.length === 0 && (
+          {messagesLoading ? (
+            <p className="text-center text-default-500 text-sm pt-10" aria-busy="true">
+              Loading messages...
+            </p>
+          ) : messagesError ? (
+            <div className="pt-10 text-center">
+              <p className="text-sm text-default-500">{messagesError}</p>
+              <button
+                className="mt-3 rounded-full bg-sky-500 px-4 py-1.5 text-sm font-bold text-white"
+                type="button"
+                onClick={() => setActive({ ...active })}
+              >
+                Try again
+              </button>
+            </div>
+          ) : messages.length === 0 ? (
             <p className="text-center text-default-500 text-sm pt-10">
               No messages yet. Say hello 👋
             </p>
-          )}
+          ) : null}
           {messages.map((m) => {
             const mine = String(m.sender) === String(user.id);
             return (
@@ -177,7 +234,7 @@ export default function MessagesPage() {
   }
 
   const filtered = conversations.filter((c) =>
-    c.user.username.toLowerCase().includes(search.toLowerCase())
+    (c?.user?.username || "").toLowerCase().includes(search.toLowerCase())
   );
 
   return (
@@ -207,6 +264,29 @@ export default function MessagesPage() {
             </div>
           ))}
         </div>
+      ) : conversationsError ? (
+        <div className="px-4 py-16 text-center">
+          <p className="font-extrabold">Something went wrong</p>
+          <p className="mt-1 text-sm text-default-500">{conversationsError}</p>
+          <button
+            className="mt-4 rounded-full bg-sky-500 px-5 py-2 text-sm font-bold text-white"
+            type="button"
+            onClick={retryConversations}
+          >
+            Try again
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="px-4 py-16 text-center">
+          <p className="font-extrabold">
+            {search ? "No people match your search" : "No conversations yet"}
+          </p>
+          <p className="mt-1 text-sm text-default-500">
+            {search
+              ? "Try a different name."
+              : "Follow a chef and start a conversation from their profile."}
+          </p>
+        </div>
       ) : (
         <ul>
           {filtered.map(({ user: person, lastMessage, unread }) => (
@@ -215,11 +295,11 @@ export default function MessagesPage() {
                 onClick={() => setActive(person)}
                 className="w-full flex gap-3 px-4 py-3.5 border-b border-default-100 hover:bg-default-50 transition text-left"
               >
-                <Avatar src={person.profilePicture} name={person.username} className="w-12 h-12 shrink-0" />
+                <Avatar src={person?.profilePicture} name={person?.username || "Chef"} className="w-12 h-12 shrink-0" />
                 <div className="flex-1 min-w-0">
                   <p className="flex items-center gap-1 font-bold leading-tight">
-                    <span className="truncate">{person.username}</span>
-                    {person.isPremium && <IoCheckmarkCircle className="text-sky-500 shrink-0" />}
+                    <span className="truncate">{person?.username || "Savoria Chef"}</span>
+                    {person?.isPremium && <IoCheckmarkCircle className="text-sky-500 shrink-0" />}
                     <span className="ml-auto text-xs text-default-400 font-normal shrink-0">
                       {timeLabel(lastMessage?.createdAt)}
                     </span>

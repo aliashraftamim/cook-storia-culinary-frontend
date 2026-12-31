@@ -94,7 +94,7 @@ export default function UpdateRecipePage() {
           setRecipes([]);
         }
       } catch (error: any) {
-        toast.error("Error fetching recipes:", error);
+        toast.error(error?.message || "Error fetching recipes");
       }
     };
 
@@ -140,34 +140,51 @@ export default function UpdateRecipePage() {
     });
   }, [sortDescriptor, items]);
 
-  const handlePublish = useCallback((recipeId: string) => {
-    nexiosInstance.put(`/recipe/status/${recipeId}?status=publish`, {});
+  const runAction = useCallback(
+    async (recipeId: string, query: string, successMsg: string) => {
+      try {
+        const { data }: any = await nexiosInstance.put(
+          `/recipe/status/${recipeId}?${query}`,
+          {}
+        );
 
-    setLoading(true);
-  }, []);
+        if (!data?.success) throw new Error(data?.message);
+        toast.success(successMsg);
+        setUpdateRecipeLoading((v) => !v);
+      } catch (error: any) {
+        toast.error(error?.message || "Action failed — please try again");
+      }
+    },
+    []
+  );
 
-  const handleUnpublish = useCallback((recipeId: string) => {
-    nexiosInstance.put(`/recipe/status/${recipeId}?status=unpublish`, {});
-
-    setLoading(true);
-  }, []);
-  const handleRecipePremium = useCallback((recipeId: string) => {
-    nexiosInstance.put(`/recipe/status/${recipeId}?isPremium=${true}`, {});
-
-    setLoading(true);
-  }, []);
-  const handleRecipeFree = useCallback((recipeId: string) => {
-    nexiosInstance.put(`/recipe/status/${recipeId}?isPremium=${false}`, {});
-
-    setLoading(true);
-  }, []);
-
-  const handleDelete = useCallback((recipeId: string) => {
-    if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return;
-    nexiosInstance.put(`/recipe/status/${recipeId}?isDeleted=true`, {});
-
-    setLoading(true);
-  }, []);
+  const handlePublish = useCallback(
+    (recipeId: string) => runAction(recipeId, "status=publish", "Recipe published"),
+    [runAction]
+  );
+  const handleUnpublish = useCallback(
+    (recipeId: string) =>
+      runAction(recipeId, "status=unpublish", "Recipe unpublished"),
+    [runAction]
+  );
+  const handleRecipePremium = useCallback(
+    (recipeId: string) =>
+      runAction(recipeId, "isPremium=true", "Recipe is now Premium"),
+    [runAction]
+  );
+  const handleRecipeFree = useCallback(
+    (recipeId: string) =>
+      runAction(recipeId, "isPremium=false", "Recipe is now free"),
+    [runAction]
+  );
+  const handleDelete = useCallback(
+    (recipeId: string) => {
+      if (!window.confirm("Are you sure you want to delete this? This cannot be undone."))
+        return;
+      runAction(recipeId, "isDeleted=true", "Recipe deleted");
+    },
+    [runAction]
+  );
 
   const renderCell = useCallback(
     (recipe: any, columnKey: any) => {
@@ -237,31 +254,31 @@ export default function UpdateRecipePage() {
                 </DropdownTrigger>
                 <DropdownMenu>
                   <DropdownItem
-                    key={recipe?._id}
+                    key={`publish-${recipe?._id}`}
                     onClick={() => handlePublish(recipe?._id)}
                   >
                     Publish
                   </DropdownItem>
                   <DropdownItem
-                    key={recipe?._id}
+                    key={`unpublish-${recipe?._id}`}
                     onClick={() => handleUnpublish(recipe?._id)}
                   >
                     Unpublish
                   </DropdownItem>
                   <DropdownItem
-                    key={recipe?._id}
+                    key={`premium-${recipe?._id}`}
                     onClick={() => handleRecipePremium(recipe?._id)}
                   >
                     Make it Premium
                   </DropdownItem>
                   <DropdownItem
-                    key={recipe?._id}
+                    key={`free-${recipe?._id}`}
                     onClick={() => handleRecipeFree(recipe?._id)}
                   >
                     Make it Free
                   </DropdownItem>
                   <DropdownItem
-                    key={recipe?._id}
+                    key={`delete-${recipe?._id}`}
                     onClick={() => handleDelete(recipe?._id)}
                   >
                     Delete
@@ -349,7 +366,7 @@ export default function UpdateRecipePage() {
                 onSelectionChange={setVisibleColumns as any}
               >
                 {columns.map((column, i) => (
-                  <DropdownItem key={column?.uid + +i} className="capitalize">
+                  <DropdownItem key={column?.uid} className="capitalize">
                     {capitalize(column?.name)}
                   </DropdownItem>
                 ))}

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { IoChatbubblesOutline } from "react-icons/io5";
 
 import SocietyPostCard from "@/src/components/newsfeed/SocietyPostCard";
-import { getSocietyPost } from "@/src/services/SocietyPostService";
+import { authHeaders } from "@/src/services/authHeaders";
 
 function PostSkeleton() {
   return (
@@ -34,25 +34,41 @@ export default function SocietyPost({ societyId }: { societyId: string }) {
   const [posts, setPosts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
+    let alive = true;
     const fetchSocietyPosts = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
-        const result = await getSocietyPost(societyId);
+        // Auth header lets members read private-society posts.
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_BASE_API}/society-post/${societyId}`,
+          { headers: await authHeaders() }
+        );
+        const result = await res.json().catch(() => null);
 
-        if (result.success) {
-          setPosts(result?.data);
+        if (!alive) return;
+        if (!res.ok || !result?.success) {
+          throw new Error(result?.message || "Failed to load posts.");
         }
-      } catch (err) {
+        setPosts(result?.data ?? []);
+      } catch (err: any) {
+        if (!alive) return;
         console.error(err);
-        setError("Failed to load posts.");
+        setError(err?.message || "Failed to load posts.");
       } finally {
-        setIsLoading(false);
+        if (alive) setIsLoading(false);
       }
     };
 
     fetchSocietyPosts();
-  }, [societyId]);
+
+    return () => {
+      alive = false;
+    };
+  }, [societyId, retryCount]);
 
   if (isLoading) {
     return (
@@ -68,6 +84,13 @@ export default function SocietyPost({ societyId }: { societyId: string }) {
       <div className="rounded-2xl border border-default-200 bg-content1 p-6 text-center shadow-sm">
         <p className="font-bold">Couldn&apos;t load posts</p>
         <p className="mt-1 text-sm text-default-500">{error}</p>
+        <button
+          className="mt-4 rounded-full bg-sky-500 px-5 py-2 text-sm font-bold text-white transition hover:bg-sky-600 active:scale-95"
+          type="button"
+          onClick={() => setRetryCount((c) => c + 1)}
+        >
+          Try again
+        </button>
       </div>
     );
   }

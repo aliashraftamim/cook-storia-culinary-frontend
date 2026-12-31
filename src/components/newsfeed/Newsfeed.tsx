@@ -39,6 +39,7 @@ export default function Newsfeed() {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [myVotes, setMyVotes] = useState<any>({ votes: {}, reposts: {} });
   const loadingRef = useRef(false);
 
@@ -50,7 +51,16 @@ export default function Newsfeed() {
         .map((i: any) => i.recipe._id);
 
       if (recipeIds.length) {
-        fetchMyVotes(recipeIds).then(setMyVotes).catch(() => {});
+        // Merge into existing votes — replacing wiped votes for posts
+        // already on screen when a new page loaded.
+        fetchMyVotes(recipeIds)
+          .then((result: any) =>
+            setMyVotes((prev: any) => ({
+              votes: { ...prev.votes, ...(result?.votes ?? {}) },
+              reposts: { ...prev.reposts, ...(result?.reposts ?? {}) },
+            }))
+          )
+          .catch(() => {});
       }
     },
     [user?.id]
@@ -84,11 +94,17 @@ export default function Newsfeed() {
         setCursor(page.nextCursor);
         setHasMore(page.hasMore);
         setError(null);
+        setLoadMoreError(null);
         loadVotes(page.items);
       } catch (err: any) {
         console.error("Error fetching newsfeed", err);
-        if (!append) setError("Couldn't load your feed. Please try again.");
-        setHasMore(false);
+        if (append) {
+          // Keep hasMore/cursor so the user can retry the same page.
+          setLoadMoreError("Couldn't load more posts.");
+        } else {
+          setError("Couldn't load your feed. Please try again.");
+          setHasMore(false);
+        }
       } finally {
         loadingRef.current = false;
         setIsLoading(false);
@@ -200,7 +216,19 @@ export default function Newsfeed() {
         <div className="flex flex-col gap-4 px-4 lg:px-0">{stream}</div>
       )}
 
-      {hasMore && !isLoading && items.length > 0 && (
+      {loadMoreError && !isLoading && items.length > 0 && (
+        <div className="mx-4 mt-5 rounded-2xl border border-default-200 bg-content1 p-4 text-center lg:mx-0">
+          <p className="text-sm text-default-500">{loadMoreError}</p>
+          <Button
+            className="mt-3 rounded-full bg-sky-500 font-bold text-white"
+            isLoading={isLoadingMore}
+            onClick={() => loadPage(cursor, true)}
+          >
+            Try again
+          </Button>
+        </div>
+      )}
+      {hasMore && !loadMoreError && !isLoading && items.length > 0 && (
         <Button
           className="mx-auto mt-5 rounded-full px-6 font-bold"
           isLoading={isLoadingMore}

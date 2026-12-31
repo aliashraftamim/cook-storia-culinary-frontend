@@ -25,7 +25,9 @@ export const createSocietyComment = async (payload: any) => {
   } catch (error: any) {
     console.error("Error creating society comment:", error.message || error);
     throw new Error(
-      error.res?.data?.message || "Failed to create society comment"
+      error?.response?.data?.message ||
+        error?.message ||
+        "Failed to create society comment"
     );
   }
 };
@@ -55,7 +57,10 @@ export const createOrUpdateUpvoteDownvote = async (
     );
 
     return data;
-  } catch (error) {
+  } catch (error: any) {
+    throw new Error(
+      error?.response?.data?.message || error?.message || "Vote failed"
+    );
   }
 };
 

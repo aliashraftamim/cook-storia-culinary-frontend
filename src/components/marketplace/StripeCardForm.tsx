@@ -78,9 +78,12 @@ function InnerForm({ amount, title, onSuccess, onClose }: Omit<Props, "clientSec
         </div>
         <button
           aria-label="Close payment"
-          className="rounded-full bg-default-100 p-2 text-default-600"
+          className="rounded-full bg-default-100 p-2 text-default-600 disabled:opacity-40"
+          disabled={processing}
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            if (!processing) onClose();
+          }}
         >
           <FaTimes className="h-4 w-4" />
         </button>
@@ -100,11 +103,14 @@ function InnerForm({ amount, title, onSuccess, onClose }: Omit<Props, "clientSec
         {processing ? "Processing…" : `Pay ${formatPrice(amount)}`}
       </button>
       <button
-        className="mt-2 w-full rounded-full py-2 text-sm font-medium text-default-600"
+        className="mt-2 w-full rounded-full py-2 text-sm font-medium text-default-600 disabled:opacity-40"
+        disabled={processing}
         type="button"
-        onClick={onClose}
+        onClick={() => {
+          if (!processing) onClose();
+        }}
       >
-        Cancel payment
+        {processing ? "Processing — please don't close…" : "Cancel payment"}
       </button>
     </form>
   );

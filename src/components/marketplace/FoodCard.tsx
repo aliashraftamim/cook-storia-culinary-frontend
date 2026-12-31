@@ -2,7 +2,7 @@
 
 import { FaClock, FaMinus, FaPlus, FaStar } from "react-icons/fa";
 
-import { formatPrice, isFoodAvailable } from "@/src/lib/marketplace";
+import { MAX_QTY, formatPrice, isFoodAvailable } from "@/src/lib/marketplace";
 import type { FoodItem } from "@/src/types/marketplace";
 
 interface Props {
@@ -35,7 +35,8 @@ export default function FoodCard({ food, qtyInCart, onAdd, onDecrement }: Props)
       ? Math.round(((food.originalPrice - food.price) / food.originalPrice) * 100)
       : undefined);
   const lowStock = available && food.stock != null && food.stock <= 5;
-  const atStockLimit = food.stock != null && qtyInCart >= food.stock;
+  const atStockLimit =
+    qtyInCart >= MAX_QTY || (food.stock != null && qtyInCart >= food.stock);
 
   return (
     <div

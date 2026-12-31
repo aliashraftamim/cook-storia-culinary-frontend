@@ -17,7 +17,9 @@ import {
   createOrderPaymentIntent,
   createTipPaymentIntent,
   getOrderTracking,
+  savePendingPaymentReturn,
   submitReview,
+  takePendingPaymentReturn,
 } from "@/src/services/MarketplaceService";
 import type { Order } from "@/src/types/marketplace";
 
@@ -42,7 +44,19 @@ export default function TrackOrderPage({
   const prevStatus = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const result = await getOrderTracking(params.id);
+    let result: Order | null;
+    try {
+      result = await getOrderTracking(params.id);
+    } catch (err: any) {
+      // Auth errors surface instead of looking like "order not found".
+      toast.error(
+        err?.status === 401 || err?.status === 403
+          ? "Please log in again to track this order."
+          : err?.message || "Could not load this order."
+      );
+      setLoading(false);
+      return;
+    }
     if (result) {
       if (prevStatus.current && prevStatus.current !== result.status) {
         toast.info(`Order update: ${statusLabel(result.status)}`);
@@ -58,6 +72,46 @@ export default function TrackOrderPage({
     const interval = setInterval(refresh, 15000);
     return () => clearInterval(interval);
   }, [refresh]);
+
+  // Stripe redirect return: confirm the payment server-side, then
+  // strip the payment params from the URL.
+  const returnHandled = useRef(false);
+  useEffect(() => {
+    if (returnHandled.current) return;
+    const search = new URLSearchParams(window.location.search);
+    const paymentIntentId = search.get("payment_intent");
+    if (!paymentIntentId) return;
+    returnHandled.current = true;
+    const redirectStatus = search.get("redirect_status");
+    window.history.replaceState(null, "", window.location.pathname);
+    const pendingInfo = takePendingPaymentReturn();
+    if (redirectStatus && redirectStatus !== "succeeded") {
+      toast.error(
+        "Payment was not completed. If money was deducted, check this order before paying again."
+      );
+      return;
+    }
+    const isTip =
+      pendingInfo?.kind === "tip" && pendingInfo.orderId === params.id;
+    confirmOrderPayment(params.id, {
+      paymentIntentId,
+      ...(isTip
+        ? { type: "tip" as const, amount: pendingInfo?.tipAmount }
+        : {}),
+    })
+      .then((updated) => {
+        prevStatus.current = updated.status;
+        setOrder(updated);
+        toast.success(isTip ? "Tip paid — rider says thanks! 🛵" : "Payment successful! 🎉");
+      })
+      .catch((err: any) => {
+        toast.error(
+          err?.message ||
+            "Payment confirmation failed. If money was deducted, do not pay again — refresh this page."
+        );
+        refresh();
+      });
+  }, [params.id, refresh]);
 
   const run = async (fn: () => Promise<Order>, success?: string) => {
     setBusy(true);
@@ -80,6 +134,7 @@ export default function TrackOrderPage({
       setBusy(true);
       try {
         const { clientSecret } = await createTipPaymentIntent(order.id, amount);
+        savePendingPaymentReturn({ orderId: order.id, kind: "tip", tipAmount: amount });
         setPayment({ clientSecret, amount, kind: "tip", tipAmount: amount });
       } catch (err: any) {
         toast.error(
@@ -103,6 +158,7 @@ export default function TrackOrderPage({
     setBusy(true);
     try {
       const { clientSecret } = await createOrderPaymentIntent(order.id);
+      savePendingPaymentReturn({ orderId: order.id, kind: "order" });
       setPayment({ clientSecret, amount: order.total, kind: "order" });
     } catch (err: any) {
       toast.error(
@@ -118,6 +174,7 @@ export default function TrackOrderPage({
   const handlePaymentSuccess = async (paymentIntentId: string) => {
     if (!order || !payment) return;
     const current = payment;
+    takePendingPaymentReturn();
     setPayment(null);
     await run(
       () =>
@@ -241,13 +298,16 @@ export default function TrackOrderPage({
             {order.paymentMethod === "card" && !order.isLocal
               ? " Card tips are paid securely via Stripe."
               : ""}
+            {paymentPending
+              ? " Pay for this order first, then you can add a tip."
+              : ""}
           </p>
           <div className="flex flex-wrap gap-2">
             {EXTRA_TIPS.map((amount) => (
               <button
                 key={amount}
                 className="rounded-full border border-primary px-4 py-2 font-semibold text-primary transition hover:bg-primary hover:text-white disabled:opacity-50"
-                disabled={busy}
+                disabled={busy || paymentPending}
                 onClick={() => handleAddTip(amount)}
               >
                 +{formatPrice(amount)}
@@ -334,7 +394,9 @@ export default function TrackOrderPage({
         </button>
       )}
 
-      {!terminalBad && order.status !== "delivered" && (
+      {process.env.NODE_ENV === "development" &&
+        !terminalBad &&
+        order.status !== "delivered" && (
         <details className="mt-6 rounded-2xl border border-dashed border-default-300 p-4 text-sm text-default-500">
           <summary className="cursor-pointer font-medium">
             🧪 Demo controls

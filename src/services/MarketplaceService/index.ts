@@ -115,12 +115,18 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return json.data as T;
 }
 
-const isUnreachable = (err: any) =>
-  !err?.status || err.status >= 500 || err.status === 404;
+/** Only network failures / 5xx are "offline". Every 4xx is a real
+ * answer from the server and must be surfaced, never masked by a
+ * fake local fallback. */
+const isUnreachable = (err: any) => !err?.status || err.status >= 500;
+
+const isAuthError = (err: any) => err?.status === 401 || err?.status === 403;
 
 export interface FoodQuery {
   search?: string;
   category?: string;
+  /** Seller menu: include own unavailable foods (requires login). */
+  includeUnavailable?: boolean;
 }
 
 export const getFoodItems = async (
@@ -131,6 +137,7 @@ export const getFoodItems = async (
     if (query.search) params.set("search", query.search);
     if (query.category && query.category !== "All")
       params.set("category", query.category);
+    if (query.includeUnavailable) params.set("includeUnavailable", "true");
     const qs = params.toString();
     const data = await api<any[]>(`/marketplace/foods${qs ? `?${qs}` : ""}`);
     return { foods: data.map(mapFood), fromApi: true };
@@ -157,9 +164,12 @@ export const getFoodItems = async (
 
 /* ---------------- coupons ---------------- */
 
-const OFFLINE_COUPONS: Record<string, { pct: number; cap: number }> = {
-  WELCOME10: { pct: 10, cap: 150 },
-  COOK20: { pct: 20, cap: 200 },
+const OFFLINE_COUPONS: Record<
+  string,
+  { pct?: number; cap?: number; flat?: number; minSubtotal?: number }
+> = {
+  SAVORIA10: { pct: 10, cap: 150 },
+  FIRST50: { flat: 50, minSubtotal: 300 },
 };
 
 export const validateCoupon = async (
@@ -184,11 +194,22 @@ export const validateCoupon = async (
     const coupon = OFFLINE_COUPONS[normalized];
     if (!coupon)
       return { valid: false, discount: 0, message: "Invalid coupon code (offline mode)" };
-    const discount = Math.min(Math.round((subtotal * coupon.pct) / 100), coupon.cap);
+    if (subtotal < (coupon.minSubtotal ?? 0)) {
+      return {
+        valid: false,
+        discount: 0,
+        message: `This coupon needs a minimum subtotal of ৳${coupon.minSubtotal} (offline mode)`,
+      };
+    }
+    const discount = Math.min(
+      coupon.flat ?? Math.round((subtotal * (coupon.pct ?? 0)) / 100),
+      coupon.cap ?? Number.POSITIVE_INFINITY,
+      subtotal
+    );
     return {
       valid: true,
       discount,
-      message: `${normalized} applied — ${coupon.pct}% off (offline mode)`,
+      message: `${normalized} applied — ৳${discount} off (offline mode)`,
     };
   }
 };
@@ -231,15 +252,9 @@ export const placeOrder = async (input: PlaceOrderInput): Promise<Order> => {
     });
     return mapOrder(data);
   } catch (err: any) {
-    // Surface real server validation errors; fall back locally only when
-    // the API is unreachable / items can't exist in DB (seed ids).
-    if (
-      err?.status &&
-      err.status < 500 &&
-      /unavailable|required|not your order|coupon|minimum|stock|invalid/i.test(
-        err?.message ?? ""
-      )
-    ) {
+    // Surface every 4xx (validation, auth, unavailable, coupon, stock…).
+    // The fake local order is only for network failure / 5xx.
+    if (err?.status && err.status >= 400 && err.status < 500) {
       throw err;
     }
     const now = new Date();
@@ -287,7 +302,8 @@ export const getMyOrders = async (): Promise<{
       ),
       fromApi: true,
     };
-  } catch {
+  } catch (err: any) {
+    if (isAuthError(err)) throw err;
     return { orders: loadLocalOrders(), fromApi: false };
   }
 };
@@ -297,7 +313,8 @@ export const getOrderTracking = async (id: string): Promise<Order | null> => {
   try {
     const data = await api<any>(`/marketplace/orders/${id}`);
     return mapOrder(data);
-  } catch {
+  } catch (err: any) {
+    if (isAuthError(err)) throw err;
     return getLocalOrder(id) ?? null;
   }
 };
@@ -337,11 +354,9 @@ export const advanceOrderStatus = async (
   status: OrderStatus,
   options: StatusUpdateOptions = {}
 ): Promise<Order> => {
-  const rider =
-    options.rider ??
-    (status === "picked_up"
-      ? { name: "Rahim Uddin", phone: "01XXXXXXXXX", rating: 4.9 }
-      : undefined);
+  // Only send a rider when the caller actually provided one — never
+  // overwrite an assigned rider with a fake demo rider on picked_up.
+  const rider = options.rider;
   if (id.startsWith("local-")) {
     const order = getLocalOrder(id);
     if (!order) throw new Error("Order not found");
@@ -445,6 +460,37 @@ export const createTipPaymentIntent = async (
   };
 };
 
+/**
+ * Stripe redirect payments (e.g. bank auth) return to the same page
+ * with ?payment_intent=…&redirect_status=… — remember which order/kind
+ * was being paid so the return handler can confirm it server-side.
+ */
+export interface PendingPaymentReturn {
+  orderId: string;
+  kind: "order" | "tip";
+  tipAmount?: number;
+}
+
+const PENDING_PAYMENT_KEY = "savoria-pending-payment";
+
+export const savePendingPaymentReturn = (info: PendingPaymentReturn) => {
+  try {
+    window.sessionStorage.setItem(PENDING_PAYMENT_KEY, JSON.stringify(info));
+  } catch {
+    /* storage blocked — return handler falls back to order payment */
+  }
+};
+
+export const takePendingPaymentReturn = (): PendingPaymentReturn | null => {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_PAYMENT_KEY);
+    window.sessionStorage.removeItem(PENDING_PAYMENT_KEY);
+    return raw ? (JSON.parse(raw) as PendingPaymentReturn) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const confirmOrderPayment = async (
   id: string,
   input: { paymentIntentId: string; type?: "tip"; amount?: number }
@@ -467,6 +513,7 @@ export const getSellerOrders = async (): Promise<{
     const data = await api<any[]>("/marketplace/orders/seller");
     return { orders: data.map(mapOrder), fromApi: true };
   } catch (err: any) {
+    if (isAuthError(err)) throw err;
     // Offline: local orders act as the incoming queue so the dashboard works.
     return {
       orders: loadLocalOrders(),
@@ -512,7 +559,12 @@ export const addFood = async (input: AddFoodInput): Promise<FoodItem> => {
   try {
     const data = await api<any>("/marketplace/foods", {
       method: "POST",
-      body: JSON.stringify(input),
+      // Backend requires kitchenName; default sensibly if the form
+      // didn't supply one.
+      body: JSON.stringify({
+        ...input,
+        kitchenName: input.kitchenName?.trim() || "My Kitchen",
+      }),
     });
     return mapFood(data);
   } catch (err: any) {

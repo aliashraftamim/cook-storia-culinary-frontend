@@ -10,6 +10,8 @@ import {
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
+import { normalizeId } from "@/src/lib/ids";
+import { authHeaders } from "@/src/services/authHeaders";
 import { useUser } from "@/src/context/user.provider";
 import { useOpinion } from "@/src/hooks/useOpinion";
 import { rateRequest } from "@/src/services/opinion.client";
@@ -42,6 +44,9 @@ const DetailSkeleton = () => (
 const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
   const { user } = useUser();
   const [recipe, setRecipe] = useState<any>(null);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "not-found" | "error">("loading");
+  const [retryCount, setRetryCount] = useState(0);
+  const [imgError, setImgError] = useState(false);
   const [rating, setRating] = useState(0);
   const [checked, setChecked] = useState<Record<number, boolean>>({});
   const opinion = useOpinion(params.id);
@@ -50,32 +55,90 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
     let cancelled = false;
     (async () => {
       try {
+        const headers = await authHeaders();
         const [{ data }, { data: summary }]: any = await Promise.all([
-          nexiosInstance.get(`/recipe?_id=${params.id}`),
+          nexiosInstance.get(`/recipe?_id=${params.id}`, { headers }),
           nexiosInstance.get(`/user-opinion/${params.id}${user?.id ? `?userId=${user.id}` : ""}`),
         ]);
         if (cancelled) return;
-        if (data?.success) setRecipe(data.data[0]);
+        const found = data?.success ? data.data?.[0] : null;
+        // Unpublished/deleted recipes are only visible to owner/admin.
+        const ownerId = normalizeId(found?.user);
+        const canSeeUnpublished =
+          !!user?.id && (ownerId === user.id || user?.role === "admin");
+        if (
+          !found ||
+          ((found.isDeleted || (found.status && found.status !== "publish")) &&
+            !canSeeUnpublished)
+        ) {
+          setRecipe(null);
+          setLoadState("not-found");
+        } else {
+          setRecipe(found);
+          setLoadState("ready");
+        }
         if (summary?.success) setRating(summary.data?.myRate ?? 0);
-      } catch {}
+      } catch {
+        if (!cancelled) setLoadState("error");
+      }
     })();
     return () => { cancelled = true; };
-  }, [params.id, user?.id]);
+  }, [params.id, user?.id, user?.role, retryCount]);
 
   const handleRating = async (rate: number) => {
     if (!user) return toast.error("Login to rate");
+    const prev = rating;
     setRating(rate);
     try {
       await rateRequest(params.id, rate);
       toast.success("Thanks for rating");
     } catch {
+      setRating(prev);
       toast.error("Rating failed");
     }
   };
 
-  if (!recipe) return <DetailSkeleton />;
+  if (loadState === "loading") return <DetailSkeleton />;
+  if (loadState !== "ready" || !recipe) {
+    return (
+      <div className="px-8 pt-20 text-center">
+        <p className="text-4xl">🍽️</p>
+        <h1 className="mt-3 text-xl font-extrabold">
+          {loadState === "not-found" ? "Recipe not found" : "Couldn't load this recipe"}
+        </h1>
+        <p className="mt-1 text-default-500">
+          {loadState === "not-found"
+            ? "It may have been removed or unpublished."
+            : "Something went wrong. Please try again."}
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {loadState === "error" && (
+            <button
+              className="rounded-full bg-sky-500 px-5 py-2 font-bold text-white"
+              type="button"
+              onClick={() => {
+                setLoadState("loading");
+                setRetryCount((c) => c + 1);
+              }}
+            >
+              Try again
+            </button>
+          )}
+          <Link
+            className="rounded-full border border-default-300 px-5 py-2 font-bold"
+            href="/recipe-feed"
+          >
+            Back to recipes
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const author = recipe.user ?? {};
+  const isOwner = !!user?.id && normalizeId(author) === user.id;
+  const premiumLocked =
+    !!recipe.isPremium && !user?.isPremium && !isOwner && user?.role !== "admin";
   const rawSteps = String(recipe.instructions ?? "");
   const steps = (rawSteps.includes("\n") ? rawSteps.split(/\n+/) : rawSteps.split(/(?<=\.)\s+/))
     .map((s: string) => s.replace(/^\d+[.)]\s*/, "").trim())
@@ -98,22 +161,35 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
         <div className="min-w-0">
           <h1 className="font-extrabold text-lg leading-tight truncate">{recipe.title}</h1>
           <p className="text-sm text-default-500 leading-tight">
-            r/{recipe.cuisineType ?? "Recipes"} · {opinion.summary.commentsCount} replies
+            r/{recipe.cuisine ?? "Recipes"} · {opinion.summary.commentsCount} replies
           </p>
         </div>
       </header>
 
-      {recipe.imageUrl && (
+      {recipe.imageUrl && !imgError ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={recipe.imageUrl} alt={recipe.title} className="w-full aspect-video object-cover" />
+        <img
+          src={recipe.imageUrl}
+          alt={recipe.title}
+          className="w-full aspect-video object-cover"
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <div className="flex w-full aspect-video items-center justify-center bg-gradient-to-br from-orange-400 via-rose-400 to-fuchsia-500 text-6xl" aria-hidden>
+          🍲
+        </div>
       )}
 
       <div className="px-4 py-4">
         <div className="flex items-center gap-2.5">
-          <Avatar src={author.profilePicture} name={author.username} />
+          <Link href={author._id ? `/user/${author._id}` : "#"}>
+            <Avatar src={author.profilePicture} name={author.username} />
+          </Link>
           <div>
             <p className="font-bold leading-tight flex items-center gap-1">
-              {author.username ?? "Savoria Chef"}
+              <Link className="hover:underline" href={author._id ? `/user/${author._id}` : "#"}>
+                {author.username ?? "Savoria Chef"}
+              </Link>
               {author.isPremium && <IoCheckmarkCircle className="text-sky-500" />}
             </p>
             <p className="text-sm text-default-500 leading-tight">
@@ -158,7 +234,24 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
           ))}
         </div>
 
-        {recipe.ingredients?.length > 0 && (
+        {premiumLocked && (
+          <section className="mt-6 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-6 py-10 text-center">
+            <p className="text-3xl" aria-hidden>🔒</p>
+            <h2 className="mt-2 text-lg font-extrabold">Premium recipe</h2>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-default-600">
+              Ingredients and step-by-step instructions are for Premium
+              members.
+            </p>
+            <Link
+              className="mt-4 inline-block rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition active:scale-95"
+              href="/user/membership"
+            >
+              See Premium plans
+            </Link>
+          </section>
+        )}
+
+        {!premiumLocked && recipe.ingredients?.length > 0 && (
           <section className="mt-5">
             <h2 className="text-lg font-extrabold">Ingredients</h2>
             <ul className="mt-2 divide-y divide-default-100">
@@ -179,7 +272,7 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
           </section>
         )}
 
-        {steps.length > 0 && (
+        {!premiumLocked && steps.length > 0 && (
           <section className="mt-6">
             <h2 className="text-lg font-extrabold">Instructions</h2>
             <ol className="mt-3 space-y-4">
@@ -195,7 +288,7 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
           </section>
         )}
 
-        {recipe.nutritionFacts && (
+        {!premiumLocked && recipe.nutritionFacts && (
           <section className="mt-6">
             <h2 className="text-lg font-extrabold">Nutrition</h2>
             <div className="grid grid-cols-4 gap-2 mt-3 text-center">

@@ -15,7 +15,10 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { FaEdit } from "react-icons/fa";
 
+import { toast } from "sonner";
+
 import nexiosInstance from "@/src/config/nexios.instance";
+import { authHeaders } from "@/src/services/authHeaders";
 import { getSingleSociety } from "@/src/services/SocietyServices";
 
 export default function SocietyUpdateModal({
@@ -25,7 +28,7 @@ export default function SocietyUpdateModal({
   societyId: string;
   setLoading: any;
 }) {
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const { isOpen, onOpen, onClose, onOpenChange } = useDisclosure();
 
   const {
     register,
@@ -57,6 +60,7 @@ export default function SocietyUpdateModal({
         }
       } catch (error) {
         console.error("Error fetching society data:", error);
+        toast.error("Could not load society details");
       } finally {
         setIsLoading(false);
       }
@@ -66,12 +70,32 @@ export default function SocietyUpdateModal({
   }, [societyId, isOpen, reset]);
 
   const submitHandler = async (data: any) => {
-    const result = await nexiosInstance.put(
-      `/society/update/${societyId}`,
-      data
+    // Never overwrite stored values with blanks.
+    const payload = Object.fromEntries(
+      Object.entries(data).filter(
+        ([, value]) => typeof value !== "string" || value.trim() !== ""
+      )
     );
 
-    setLoading(true);
+    if (Object.keys(payload).length === 0) {
+      toast.error("Nothing to update — fill in a field first");
+
+      return;
+    }
+    try {
+      const { data: result }: any = await nexiosInstance.put(
+        `/society/update/${societyId}`,
+        payload,
+        { headers: await authHeaders() }
+      );
+
+      if (!result?.success) throw new Error(result?.message);
+      toast.success("Society updated");
+      setLoading(true);
+      onClose();
+    } catch (error: any) {
+      toast.error(error?.message || "Update failed — please try again");
+    }
   };
 
   return (

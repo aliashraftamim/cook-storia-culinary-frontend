@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import CartBadge from "@/src/components/marketplace/CartBadge";
 import { PaymentBadge, StatusChip } from "@/src/components/marketplace/StatusChip";
 import {
+  MAX_QTY,
   formatPrice,
   isFoodAvailable,
   loadCart,
@@ -23,9 +24,20 @@ export default function MyOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [reordering, setReordering] = useState<string | null>(null);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   useEffect(() => {
     getMyOrders()
       .then(({ orders: result }) => setOrders(result))
+      .catch((err: any) => {
+        // Auth errors are surfaced, not masked as "no orders / offline".
+        const message =
+          err?.status === 401 || err?.status === 403
+            ? "Please log in again to see your orders."
+            : err?.message || "Could not load your orders.";
+        setLoadError(message);
+        toast.error(message);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -37,28 +49,26 @@ export default function MyOrdersPage() {
       let added = 0;
       let skipped = 0;
       for (const item of order.items) {
-        const food: FoodItem =
-          foods.find((f) => f.id === item.foodId) ?? {
-            id: item.foodId,
-            name: item.name,
-            description: "",
-            price: item.price,
-            image: item.image ?? "🍽️",
-            category: "",
-            kitchenName: "",
-            rating: 4.5,
-            prepTimeMins: 20,
-            tags: [],
-            isAvailable: true,
-            stock: null,
-          };
-        if (!isFoodAvailable(food)) {
+        // Never invent a fake food for a deleted/unlisted item: skip
+        // anything not in the current catalogue, with a toast below.
+        const food: FoodItem | undefined = foods.find(
+          (f) => f.id === item.foodId
+        );
+        if (!food || !isFoodAvailable(food)) {
           skipped += 1;
           continue;
         }
         const existing = cart.find((i) => i.food.id === food.id);
         const wanted = (existing?.qty ?? 0) + item.qty;
-        const qty = food.stock != null ? Math.min(wanted, food.stock) : wanted;
+        const qty = Math.min(
+          wanted,
+          MAX_QTY,
+          food.stock != null ? food.stock : MAX_QTY
+        );
+        if (qty <= 0) {
+          skipped += 1;
+          continue;
+        }
         if (existing) existing.qty = qty;
         else cart.push({ food, qty });
         added += 1;
@@ -100,6 +110,12 @@ export default function MyOrdersPage() {
           <CartBadge />
         </div>
       </div>
+
+      {loadError && !loading && (
+        <p className="mb-4 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
+          {loadError}
+        </p>
+      )}
 
       {loading ? (
         <div className="space-y-3">

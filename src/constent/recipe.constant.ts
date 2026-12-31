@@ -1,9 +1,13 @@
+/** Single shared cuisine list — recipe forms, filters and feed chips. */
 export const recipeCuisines = [
-  "Italian",
-  "Mexican",
   "Bangladeshi",
-  "French",
+  "Italian",
+  "American",
   "Chinese",
+  "Indian",
+  "Mexican",
+  "Thai",
+  "French",
 ];
 export const dietaryRestrictions = [
   "Vegan",

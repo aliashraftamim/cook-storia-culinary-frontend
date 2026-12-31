@@ -4,7 +4,6 @@ import { Avatar } from "@nextui-org/avatar";
 import { ScrollShadow } from "@nextui-org/scroll-shadow";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { FaPhone, FaStore, FaUserAlt } from "react-icons/fa";
 import { FaUser } from "react-icons/fa6";
 import { GrHome } from "react-icons/gr";
@@ -13,7 +12,6 @@ import { LuBookOpen } from "react-icons/lu";
 import { MdOutlineDashboard, MdWorkspacePremium } from "react-icons/md";
 
 import MyConnectedSociety from "@/src/app/(main-layout)/(society)/society/_components/MyConnectedSociety";
-import nexiosInstance from "@/src/config/nexios.instance";
 import { useUser } from "@/src/context/user.provider";
 
 const allUserNavs = [
@@ -70,27 +68,27 @@ const adminPages = [
   { name: "Home", href: "/", icon: <GrHome className="h-5 w-5" /> },
   {
     name: "Admin Dashboard",
-    href: "/admin",
+    href: "/dashboard",
     icon: <MdOutlineDashboard className="h-5 w-5" />,
   },
   {
     name: "Manage User",
-    href: "/admin/manage-user",
+    href: "/dashboard/manage-user",
     icon: <FaUserAlt className="h-5 w-5" />,
   },
   {
     name: "Manage Recipes",
-    href: "/admin/manage-recipe",
+    href: "/dashboard/manage-recipe",
     icon: <LuBookOpen className="h-5 w-5" />,
   },
   {
     name: "Create Admin",
-    href: "/admin/create-admin",
+    href: "/dashboard/create-admin",
     icon: <MdWorkspacePremium className="h-5 w-5" />,
   },
   {
     name: "Manage Admin",
-    href: "/admin/manage-admin",
+    href: "/dashboard/manage-admin",
     icon: <LuBookOpen className="h-5 w-5" />,
   },
 
@@ -108,23 +106,7 @@ const adminPages = [
 
 const SideMenu = () => {
   const pathname = usePathname();
-  const [allUser, setAllUser] = useState<any>(null);
-  const [error, setError] = useState<string | null>(null);
   const { user: currentUser } = useUser();
-
-  const getAllUsers = async () => {
-    try {
-      const { data }: any = await nexiosInstance.get("/auth/user");
-
-      setAllUser(data);
-    } catch (err) {
-      setError("Failed to fetch users.");
-    }
-  };
-
-  useEffect(() => {
-    getAllUsers();
-  }, []);
 
   return (
     <div className="w-full">
@@ -143,14 +125,14 @@ const SideMenu = () => {
                 />
               </Link>
               <div className="relative min-w-0 flex-1">
-                <p>
+                <div>
                   <Link href="/user">
-                    <h4 className="uppercase text-default-800 text-sm">
-                      {currentUser?.name.slice(0, 10)}..
+                    <h4 className="uppercase text-default-800 text-sm font-semibold truncate">
+                      {(currentUser?.name || "Savoria Chef").slice(0, 18)}
                     </h4>
                   </Link>
-                  <p>{currentUser.role}</p>
-                </p>
+                  <p className="text-sm text-default-500">{currentUser.role}</p>
+                </div>
                 {currentUser.isPremium ? (
                   <p className="text-warning inline-block text-[12px] md:text-[12px] font-bold  ">
                     Pro

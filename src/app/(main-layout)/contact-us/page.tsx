@@ -4,142 +4,151 @@ import { Button } from "@nextui-org/button";
 import { Input, Textarea } from "@nextui-org/input";
 import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { IoChatbubbleOutline, IoCopyOutline, IoMailOutline, IoPeopleOutline } from "react-icons/io5";
+import { toast } from "sonner";
 
+/**
+ * Honest contact page: Savoria has no published support email/phone yet,
+ * so we don't invent any. The form opens the visitor's own email app
+ * with a prefilled draft (they choose the recipient), or copies the
+ * message — it never fakes a "message sent" success.
+ */
 const ContactUs = () => {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    message: "",
-  });
+  const [formData, setFormData] = useState({ name: "", email: "", message: "" });
 
   const handleChange = (e: any) => {
     const { name, value } = e.target;
-
-    setFormData({ ...formData, [name]: value });
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
+
+  const composed = () =>
+    `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`;
+
+  const isValid = () =>
+    formData.name.trim() &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim()) &&
+    formData.message.trim();
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!isValid()) {
+      toast.error("Please add your name, a valid email, and a message.");
+      return;
+    }
+    const subject = encodeURIComponent("Message for the Savoria team");
+    const body = encodeURIComponent(composed());
+    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    toast.info(
+      "Your email app should open with a draft — add the recipient and send it from there."
+    );
+  };
+
+  const copyMessage = async () => {
+    if (!isValid()) {
+      toast.error("Please add your name, a valid email, and a message.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(composed());
+      toast.success("Message copied — paste it wherever you reach us.");
+    } catch {
+      toast.error("Couldn't copy. Please select and copy your message manually.");
+    }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[90vh] p-6 text-white w-full ">
-      <div className="max-w-7xl w-full grid grid-cols-1 gap-8">
-        {/* Contact Information Section */}
-        <div className="bg-gradient-to-br from-black to-gray-900 shadow-2xl rounded-lg p-8 md:p-10 border border-gray-700">
-          <h2 className="text-2xl lg:text-3xl font-semibold text-white mb-4">
-            Customer Support
-          </h2>
-          <p className="text-gray-400 mb-6 text-sm lg:text-base">
-            For immediate assistance, you can reach us through any of the
-            following channels:
-          </p>
-          <div className="space-y-4 text-sm lg:text-base">
-            <p className="text-gray-400">
-              📧 Email:{" "}
-              <a
-                className="text-white hover:underline"
-                href="mailto:support@example.com"
-              >
-                support@example.com
-              </a>
-            </p>
-            <p className="text-gray-400">
-              📞 Phone:{" "}
-              <a className="text-white hover:underline" href="tel:+11234567890">
-                +1 (123) 456-7890
-              </a>
-            </p>
-            <p className="text-gray-400">
-              🌐 Live Chat:{" "}
-              <a className="text-white hover:underline" href="/chat">
-                Start a Live Chat
-              </a>
-            </p>
-            <p className="text-gray-400">
-              💬 Business Hours: Monday to Friday, 9 AM - 5 PM (UTC)
-            </p>
-          </div>
+    <div className="mx-auto w-full max-w-3xl px-4 py-8 lg:py-12">
+      <h1 className="text-3xl lg:text-4xl font-extrabold">Contact us</h1>
+      <p className="mt-2 text-default-500">
+        Questions, feedback, or a problem with your account? The fastest way
+        to reach people on Savoria is right inside the app.
+      </p>
 
-          <div className="mt-10">
-            <h3 className="text-xl lg:text-2xl font-semibold text-white mb-4">
-              Follow Us:
-            </h3>
-
-            <div className="flex gap-3 h-full flex-wrap">
-              <Link
-                className="text-white bg-gradient-to-r from-blue-500 via-blue-600 to-blue-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 shadow-lg shadow-blue-500/50 dark:shadow-lg dark:shadow-blue-800/80 font-medium rounded-lg text-sm px-5 py-2.5 text-center mr-2 mb-2"
-                href="https://www.facebook.com/"
-                target="_blank"
-                type="button"
-              >
-                Facebook
-              </Link>
-              <Link
-                className="text-white bg-gradient-to-r from-red-500 via-red-600 to-red-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-red-300 dark:focus:ring-red-800 shadow-lg shadow-red-500/50 dark:shadow-lg dark:shadow-red-800/80 font-medium rounded-lg text-sm px-5 py-2.5 text-center mr-2 mb-2"
-                href="https://www.youtube.com"
-                target="_blank"
-                type="button"
-              >
-                YouTube
-              </Link>
-              <Link
-                className="text-white bg-gradient-to-r from-blue-400 via-blue-500 to-blue-600 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-blue-300 dark:focus:ring-blue-800 shadow-lg shadow-blue-400/50 dark:shadow-lg dark:shadow-blue-800/80 font-medium rounded-lg text-sm px-5 py-2.5 text-center mr-2 mb-2"
-                href="https://www.x.com"
-                target="_blank"
-                type="button"
-              >
-                Twitter
-              </Link>
-              <Link
-                className="text-white bg-gradient-to-r from-pink-500 via-pink-600 to-pink-700 hover:bg-gradient-to-br focus:ring-4 focus:outline-none focus:ring-pink-300 dark:focus:ring-pink-800 shadow-lg shadow-pink-500/50 dark:shadow-lg dark:shadow-pink-800/80 font-medium rounded-lg text-sm px-5 py-2.5 text-center mr-2 mb-2"
-                href="https://www.instagram.com"
-                target="_blank"
-                type="button"
-              >
-                Instagram
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        {/* Contact Form Section */}
-        <div className="bg-gradient-to-br from-black to-gray-900 shadow-2xl rounded-lg p-8 md:p-10 border border-gray-700">
-          <h1 className="text-3xl lg:text-4xl font-bold text-center mb-6 text-white">
-            Contact Us
-          </h1>
-          <p className="text-lg text-center mb-8 text-gray-400">
-            Have questions? We’re here to help! Fill out the form below, and our
-            support team will get back to you shortly.
-          </p>
-
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div className="space-y-3">
-              <Input
-                label="Name"
-                name="name"
-                type="text"
-                onChange={handleChange}
-              />
-              <Input
-                label="Email"
-                name="email"
-                type="email"
-                onChange={handleChange}
-              />
-              <Textarea
-                label="Message"
-                name="message"
-                onChange={handleChange}
-              />
-              <Button fullWidth className="bg-black">
-                Send Message
-              </Button>
-            </div>
-          </form>
-        </div>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <Link
+          href="/discus"
+          className="flex items-start gap-3 rounded-2xl border border-default-200 bg-content1 p-5 hover:bg-default-50 transition"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-500">
+            <IoChatbubbleOutline size={20} />
+          </span>
+          <span>
+            <span className="block font-bold">Messages</span>
+            <span className="block text-sm text-default-500">
+              Chat with chefs and other food lovers.
+            </span>
+          </span>
+        </Link>
+        <Link
+          href="/society"
+          className="flex items-start gap-3 rounded-2xl border border-default-200 bg-content1 p-5 hover:bg-default-50 transition"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-500">
+            <IoPeopleOutline size={20} />
+          </span>
+          <span>
+            <span className="block font-bold">Societies</span>
+            <span className="block text-sm text-default-500">
+              Ask the community in a cooking society.
+            </span>
+          </span>
+        </Link>
       </div>
+
+      <form
+        className="mt-6 rounded-2xl border border-default-200 bg-content1 p-6 sm:p-8"
+        onSubmit={handleSubmit}
+      >
+        <h2 className="flex items-center gap-2 text-xl font-extrabold">
+          <IoMailOutline className="text-sky-500" /> Write to us
+        </h2>
+        <p className="mt-1 text-sm text-default-500">
+          We don&apos;t publish a support inbox yet, so this form opens your
+          own email app with your message prefilled — nothing is sent until
+          you send it.
+        </p>
+
+        <div className="mt-5 space-y-4">
+          <Input
+            isRequired
+            label="Name"
+            name="name"
+            type="text"
+            value={formData.name}
+            onChange={handleChange}
+          />
+          <Input
+            isRequired
+            label="Your email"
+            name="email"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+          />
+          <Textarea
+            isRequired
+            label="Message"
+            minRows={5}
+            name="message"
+            value={formData.message}
+            onChange={handleChange}
+          />
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button className="flex-1 bg-sky-500 font-bold text-white" type="submit">
+              Open email draft
+            </Button>
+            <Button
+              className="flex-1 font-bold"
+              startContent={<IoCopyOutline />}
+              type="button"
+              variant="bordered"
+              onClick={copyMessage}
+            >
+              Copy message
+            </Button>
+          </div>
+        </div>
+      </form>
     </div>
   );
 };

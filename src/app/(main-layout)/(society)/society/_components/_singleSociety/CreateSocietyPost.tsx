@@ -13,6 +13,7 @@ import ReactQuill from "react-quill";
 import { toast } from "sonner";
 
 import { toolbarOptions } from "@/src/constent/toolbarOptions.quil";
+import { isEmptyHtml } from "@/src/lib/sanitizeHtml";
 import { useUser } from "@/src/context/user.provider";
 
 import "react-quill/dist/quill.snow.css";
@@ -39,6 +40,11 @@ export default function CreateSocietyPost({
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file: any = e.target.files?.[0];
 
+    if (file && !file.type?.startsWith("image/")) {
+      toast.error("Please choose an image file");
+
+      return;
+    }
     if (file?.size / (1024 * 1024) > 8) {
       toast.error("Image size exceeds 8MB. Please upload a smaller file.");
 
@@ -56,8 +62,29 @@ export default function CreateSocietyPost({
   };
 
   const handleSubmit = async () => {
-    if (!postContent && !image) {
-      alert("Please provide content or upload an image.");
+    if (!user?.id) {
+      toast.error("Log in to post in this society");
+
+      return;
+    }
+    // Non-members are rejected by the backend ("Join this society to
+    // post") and that message is toasted below; the admin falls back to
+    // their user id in postData.
+    const cleanPoll = pollOptions.map((o) => o.trim()).filter(Boolean);
+    const hasPoll = showPoll && cleanPoll.length > 0;
+
+    if (showPoll && cleanPoll.length < 2) {
+      toast.error("Add at least 2 poll choices, or turn the poll off");
+
+      return;
+    }
+    if (hasPoll && new Set(cleanPoll.map((o) => o.toLowerCase())).size !== cleanPoll.length) {
+      toast.error("Poll choices must be different from each other");
+
+      return;
+    }
+    if (isEmptyHtml(postContent) && !image && !hasPoll) {
+      toast.error("Write something or upload an image first");
 
       return;
     }
@@ -65,10 +92,11 @@ export default function CreateSocietyPost({
     setIsLoading(true);
     const formData = new FormData();
 
-    const cleanPoll = pollOptions.map((o) => o.trim()).filter(Boolean);
     const postData = {
       societyId,
-      userId: currentSocietyMember?._id,
+      // Member id when joined; the society admin may not have a member
+      // record yet, so fall back to the user id (backend resolves it).
+      userId: currentSocietyMember?._id ?? user?.id,
       content: postContent,
       ...(showPoll && cleanPoll.length >= 2 ? { pollOptions: cleanPoll } : {}),
     };
@@ -88,11 +116,11 @@ export default function CreateSocietyPost({
         }
       );
 
-      if (!response.ok) {
-        throw new Error("Failed to submit post.");
-      }
+      const responseData = await response.json().catch(() => null);
 
-      const responseData = await response.json();
+      if (!response.ok || !responseData?.success) {
+        throw new Error(responseData?.message || "Failed to submit post.");
+      }
 
       toast.success("Post submitted successfully!");
       window.location.reload();
@@ -100,9 +128,9 @@ export default function CreateSocietyPost({
       setPostContent("");
       setImage(null);
       setPreviewImage(null);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Submission failed:", error);
-      alert("An error occurred. Please try again.");
+      toast.error(error?.message || "Post failed — please try again");
     } finally {
       setIsLoading(false);
     }

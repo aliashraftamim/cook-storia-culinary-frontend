@@ -47,7 +47,7 @@ const Section = ({ title, children }: any) => (
 );
 
 export default function SettingsPage() {
-  const { user } = useUser();
+  const { user, isUserLoading, setIsUserLoading } = useUser();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const [prefs, setPrefs] = useState({ notifications: true, emailUpdates: false, privateAccount: false });
@@ -68,9 +68,25 @@ export default function SettingsPage() {
   const logout = async () => {
     if (!window.confirm("Log out of Savoria?")) return;
     await logoutUser();
+    setIsUserLoading(true);
     router.push("/login");
     router.refresh();
   };
+
+  if (isUserLoading && !user) {
+    return (
+      <div className="px-4 py-10" aria-busy="true">
+        <div className="h-6 w-32 rounded bg-default-200 animate-pulse" />
+        <div className="mt-6 flex items-center gap-3">
+          <div className="h-14 w-14 rounded-full bg-default-200 animate-pulse" />
+          <div className="space-y-2">
+            <div className="h-4 w-36 rounded bg-default-200 animate-pulse" />
+            <div className="h-3 w-48 rounded bg-default-100 animate-pulse" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pb-24 lg:pb-8">
@@ -84,7 +100,7 @@ export default function SettingsPage() {
       <Link href="/user" className="flex items-center gap-3 px-4 py-4 border-b border-default-100 hover:bg-default-50 transition">
         <Avatar src={(user as any)?.photo} name={user?.name} size="lg" />
         <span className="flex-1 min-w-0">
-          <span className="block font-extrabold truncate">{user?.name}</span>
+          <span className="block font-extrabold truncate">{user?.name || "Savoria Chef"}</span>
           <span className="block text-sm text-default-500 truncate">{user?.email}</span>
           <span className="block text-sm text-sky-500 font-semibold">See your profile</span>
         </span>
@@ -101,9 +117,13 @@ export default function SettingsPage() {
       <Section title="Privacy">
         <Row
           icon={<IoLockClosedOutline size={20} />}
-          title="Private account"
-          desc="Only followers can see your posts"
-          right={<Toggle on={prefs.privateAccount} onClick={() => togglePref("privateAccount")} />}
+          title="Private account (coming soon)"
+          desc="Not active yet — your posts stay public for now"
+          right={
+            <span className="rounded-full bg-default-100 px-3 py-1 text-xs font-bold text-default-500">
+              Soon
+            </span>
+          }
         />
         <Row icon={<IoShieldCheckmarkOutline size={20} />} title="Account security" desc="Password and login activity" href="/user/change-password" />
       </Section>
@@ -112,13 +132,13 @@ export default function SettingsPage() {
         <Row
           icon={<IoNotificationsOutline size={20} />}
           title="Push notifications"
-          desc="Likes, comments and messages"
+          desc="Preference saved on this device only — push isn't live yet"
           right={<Toggle on={prefs.notifications} onClick={() => togglePref("notifications")} />}
         />
         <Row
           icon={<IoNotificationsOutline size={20} />}
           title="Email updates"
-          desc="Weekly recipe digest"
+          desc="Preference saved on this device only — no emails are sent yet"
           right={<Toggle on={prefs.emailUpdates} onClick={() => togglePref("emailUpdates")} />}
         />
       </Section>
