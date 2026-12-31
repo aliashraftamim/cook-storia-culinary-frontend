@@ -1,7 +1,9 @@
 import { MetadataRoute } from "next";
 
+import { SITE_URL } from "@/src/config/site";
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://cook-storia-culinary-frontend.vercel.app";
+  const base = SITE_URL;
   return ["", "/recipe-feed", "/society", "/about-us", "/contact-us", "/login", "/register"].map(
     (path) => ({
       url: `${base}${path}`,

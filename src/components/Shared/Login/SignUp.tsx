@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import nexiosInstance from "@/src/config/nexios.instance";
 import { useUser } from "@/src/context/user.provider";
 import { IUserFormInfo } from "@/src/types/user";
+import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 const SignUp = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -62,13 +63,16 @@ const SignUp = () => {
         className="border border-gray-200 shadow-2xl shadow-sky-600/40 rounded-lg lg:p-12 p-6 w-full space-y-5"
         onSubmit={handleSubmit(onSubmit)}
       >
-        <Image
-          alt="Site logo"
-          className="w-[230] lg:w-[270px] mx-auto"
-          height={100}
-          src="/logo.svg"
-          width={280}
-        />
+        <div className="flex flex-col items-center gap-2">
+          <Image
+            alt="Savoria"
+            className="w-16 h-16 rounded-2xl mx-auto"
+            height={64}
+            src={SAVORIA_LOGO} unoptimized
+            width={64}
+          />
+          <span className="text-2xl font-extrabold tracking-tight">Savoria</span>
+        </div>
         <Input
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="User Name"

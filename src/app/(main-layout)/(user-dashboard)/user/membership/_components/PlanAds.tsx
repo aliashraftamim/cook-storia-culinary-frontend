@@ -22,7 +22,7 @@ const PlanAds = () => {
         <Link href="/" aria-label="Close" className="p-1.5 -ml-1.5 rounded-full hover:bg-default-100">
           <IoClose size={22} />
         </Link>
-        <h1 className="text-lg font-extrabold">Forkful Premium</h1>
+        <h1 className="text-lg font-extrabold">Savoria Premium</h1>
       </header>
 
       <div className="px-4 pt-8 max-w-[560px] mx-auto">
@@ -35,7 +35,7 @@ const PlanAds = () => {
         </h2>
         <p className="text-default-500 mt-2 text-[15px]">
           Get the verified badge, unlock premium recipes and stand out in the
-          Forkful community.
+          Savoria community.
         </p>
 
         <button

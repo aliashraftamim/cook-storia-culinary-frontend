@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import Container from "../../UI/Container";
+import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 const Footer = () => {
   return (
@@ -15,23 +16,24 @@ const Footer = () => {
               {/* Company Info Section */}
               <div className="mb-6 footer-item">
                 <Link
-                  className="flex justify-start items-center gap-1 mb-3"
+                  className="flex justify-start items-center gap-2.5 mb-3"
                   href="/"
                 >
                   <Image
-                    alt="Site logo"
-                    className="min-w-[280px]"
-                    height={100}
-                    src="/logo.svg"
-                    width={280}
+                    alt="Savoria"
+                    className="h-12 w-12 rounded-2xl object-cover"
+                    height={48}
+                    src={SAVORIA_LOGO} unoptimized
+                    width={48}
                   />
+                  <span className="text-2xl font-extrabold tracking-tight">Savoria</span>
                 </Link>
                 <p className="text-default-500 mb-4">
-                  Your trusted partner for innovative solutions in technology
-                  and business.
+                  The food social network — share recipes, post your plate,
+                  and order from home chefs near you.
                 </p>
                 <p className="text-default-500 mb-4">
-                  Empowering your business with cutting-edge solutions.
+                  Cook, share, savor together.
                 </p>
               </div>
 

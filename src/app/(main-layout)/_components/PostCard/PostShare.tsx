@@ -2,6 +2,7 @@
 import { Button } from "@nextui-org/button";
 import { useState } from "react";
 import { IoIosShareAlt } from "react-icons/io";
+import { SITE_URL } from "@/src/config/site";
 
 const PostShare = ({ id }: { id: string }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -11,7 +12,7 @@ const PostShare = ({ id }: { id: string }) => {
   };
 
   // Share URL and Title
-  const shareUrl = `https://cook-storia-culinary-frontend.vercel.app/recipe-feed/${id}`;
+  const shareUrl = `${SITE_URL}/recipe-feed/${id}`;
   const shareTitle = "Check out this amazing post!";
 
   // Facebook Share Link

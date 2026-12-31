@@ -1,6 +1,6 @@
-# Cookstoria Culinary — Frontend
+# Savoria — Frontend
 
-Recipe-sharing platform frontend: register, manage your profile, create and update recipes, and unlock premium content with a membership.
+Savoria is a food social network — recipes, society, marketplace and newsfeed. Frontend: register, manage your profile, create and update recipes, and unlock premium content with a membership.
 
 ## Features
 

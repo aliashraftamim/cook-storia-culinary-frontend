@@ -104,7 +104,7 @@ export function SharePostButton({ post }: { post: any }) {
   const share = async () => {
     const url = `${window.location.origin}/society/${post.societyId}`;
     try {
-      if (navigator.share) await navigator.share({ title: "Forkful Society", url });
+      if (navigator.share) await navigator.share({ title: "Savoria Society", url });
       else {
         await navigator.clipboard.writeText(url);
         toast.success("Link copied");

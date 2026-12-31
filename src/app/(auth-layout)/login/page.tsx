@@ -1,13 +1,17 @@
 import Image from "next/image";
 
 import Login from "@/src/components/Shared/Login/LoginUser";
+import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 const LoginPage = () => (
   <main className="min-h-screen flex flex-col lg:flex-row items-center justify-center lg:justify-around px-6">
     <div className="hidden lg:flex flex-col items-start gap-6 max-w-xl">
-      <Image alt="Forkful" className="w-24 h-24 rounded-[28px]" height={96} src="/logo.svg" width={96} />
+      <div className="flex items-center gap-4">
+        <Image alt="Savoria" className="w-20 h-20 rounded-[24px] shadow-lg" height={80} src={SAVORIA_LOGO} unoptimized width={80} />
+        <span className="text-4xl font-extrabold tracking-tight">Savoria</span>
+      </div>
       <h2 className="text-6xl font-extrabold leading-tight">
-        Every bite tells a story
+        Cook, share, savor together
       </h2>
       <p className="text-xl text-default-500">
         Share your plate, follow home chefs, and discover recipes from food

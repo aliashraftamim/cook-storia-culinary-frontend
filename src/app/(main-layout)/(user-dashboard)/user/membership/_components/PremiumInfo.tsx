@@ -21,7 +21,7 @@ const PremiumInfo = () => {
   return (
     <div className="min-h-screen pb-24 lg:pb-10">
       <header className="sticky top-0 z-30 px-4 py-3 bg-background/80 backdrop-blur-md border-b border-default-200">
-        <h1 className="text-lg font-extrabold">Forkful Premium</h1>
+        <h1 className="text-lg font-extrabold">Savoria Premium</h1>
       </header>
       <div className="px-4 pt-8 max-w-[560px] mx-auto">
         <div className="flex items-center gap-3">

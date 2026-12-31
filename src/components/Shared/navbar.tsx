@@ -11,6 +11,7 @@ import NextLink from "next/link";
 
 import CSProfileDropDown from "../commonUi/CSProfileDropDown";
 import { ThemeSwitch } from "../theme-switch";
+import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 export const Navbar = () => {
   return (
@@ -25,15 +26,15 @@ export const Navbar = () => {
         justify="start"
       >
         <NavbarBrand as="li" className="gap-3 max-w-fit">
-          <NextLink className="flex justify-start items-center gap-1" href="/">
-        
+          <NextLink className="flex justify-start items-center gap-2.5" href="/" aria-label="Savoria home">
             <Image
-              alt="Site logo"
-              className="h-10 w-10 rounded-lg object-cover"
+              alt="Savoria"
+              className="h-10 w-10 rounded-xl object-cover shadow-sm"
               height={40}
-              src="/logo.svg"
+              src={SAVORIA_LOGO} unoptimized
               width={40}
             />
+            <span className="text-xl font-extrabold tracking-tight">Savoria</span>
           </NextLink>
         </NavbarBrand>
       </NavbarContent>

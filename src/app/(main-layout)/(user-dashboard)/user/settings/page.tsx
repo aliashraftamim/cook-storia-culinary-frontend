@@ -66,7 +66,7 @@ export default function SettingsPage() {
   };
 
   const logout = async () => {
-    if (!window.confirm("Log out of Forkful?")) return;
+    if (!window.confirm("Log out of Savoria?")) return;
     await logoutUser();
     router.push("/login");
     router.refresh();
@@ -94,7 +94,7 @@ export default function SettingsPage() {
       <Section title="Account">
         <Row icon={<IoPersonOutline size={20} />} title="Edit profile" desc="Name, photo and bio" href="/user/update-user-info" />
         <Row icon={<IoKeyOutline size={20} />} title="Change password" desc="Keep your account secure" href="/user/change-password" />
-        <Row icon={<IoSparklesOutline size={20} />} title="Forkful Premium" desc={user?.isPremium ? "Premium active" : "Unlock premium recipes"} href="/user/membership" />
+        <Row icon={<IoSparklesOutline size={20} />} title="Savoria Premium" desc={user?.isPremium ? "Premium active" : "Unlock premium recipes"} href="/user/membership" />
         <Row icon={<IoCardOutline size={20} />} title="My recipes" desc="Edit or delete your posts" href="/user/update-recipe" />
       </Section>
 
@@ -139,7 +139,7 @@ export default function SettingsPage() {
         >
           <IoLogOutOutline size={20} /> Log out
         </button>
-        <p className="text-center text-xs text-default-400 mt-4">Forkful · Every bite tells a story</p>
+        <p className="text-center text-xs text-default-400 mt-4">Savoria · Cook, share, savor together</p>
       </div>
     </div>
   );

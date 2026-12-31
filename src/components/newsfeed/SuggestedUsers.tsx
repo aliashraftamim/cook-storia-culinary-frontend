@@ -90,7 +90,7 @@ export default function SuggestedUsers({ users }: { users: FollowUser[] }) {
                 {user.username}
               </Link>
               <p className="mt-0.5 line-clamp-2 min-h-[28px] text-[11px] leading-snug text-default-500">
-                {user.bio || "Home chef on Forkful"}
+                {user.bio || "Home chef on Savoria"}
               </p>
               {typeof user.followersCount === "number" && (
                 <p className="mt-1 text-[11px] font-semibold text-default-500">

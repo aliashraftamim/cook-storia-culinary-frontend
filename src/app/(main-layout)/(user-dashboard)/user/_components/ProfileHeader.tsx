@@ -122,7 +122,7 @@ const ProfileHeader = ({ userId }: userId) => {
   }, [isOwnProfile, profileId]);
 
   const displayName =
-    singleUser?.username || user?.name || currentUser?.name || "Forkful Chef";
+    singleUser?.username || user?.name || currentUser?.name || "Savoria Chef";
   const handle = "@" + displayName.replace(/\s+/g, "").toLowerCase();
 
   return (
@@ -175,7 +175,7 @@ const ProfileHeader = ({ userId }: userId) => {
           {user?.isPremium ? " · Premium chef" : ""}
         </p>
         <p className="mt-2 text-default-500 text-sm flex items-center gap-1.5">
-          <IoCalendarOutline /> Joined Forkful
+          <IoCalendarOutline /> Joined Savoria
         </p>
 
         <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-[15px]">
