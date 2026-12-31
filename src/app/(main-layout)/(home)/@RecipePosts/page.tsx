@@ -9,6 +9,7 @@ import { useUser } from "@/src/context/user.provider";
 import nexiosInstance from "@/src/config/nexios.instance";
 import { fetchMyVotes } from "@/src/services/opinion.client";
 
+import Composer from "../../_components/Composer";
 import PostCard from "../../_components/PostCard/PostCard";
 
 const RecipePosts = () => {
@@ -19,7 +20,7 @@ const RecipePosts = () => {
   const { user } = useUser();
   const limit = 4;
 
-  const [myVotes, setMyVotes] = useState<Record<string, number>>({});
+  const [myVotes, setMyVotes] = useState<any>({ votes: {}, reposts: {} });
 
   const fetchRecipes = async () => {
     setIsLoading(true);
@@ -80,6 +81,7 @@ const RecipePosts = () => {
 
   return (
     <div className="flex flex-col justify-center ">
+      <Composer />
       {isLoading && page === 1 ? (
         <div>
           <CardSkeleton count={4} />
@@ -88,7 +90,7 @@ const RecipePosts = () => {
         <div className="flex flex-col w-full lg:gap-4">
           {recipes?.map((recipe: any) => (
             <div key={recipe?._id}>
-              <PostCard myVote={myVotes[recipe?._id] ?? 0} recipe={recipe} />
+              <PostCard myVote={myVotes.votes?.[recipe?._id] ?? 0} reposted={!!myVotes.reposts?.[recipe?._id]} recipe={recipe} />
             </div>
           ))}
         </div>

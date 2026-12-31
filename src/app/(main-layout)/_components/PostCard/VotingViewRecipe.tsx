@@ -8,6 +8,7 @@ import {
   IoBookmark,
   IoBookmarkOutline,
   IoChatbubbleOutline,
+  IoRepeat,
   IoShareOutline,
 } from "react-icons/io5";
 
@@ -19,7 +20,7 @@ interface IProps {
 
 /** Reddit-style action bar: vote pill, comments, share, save. */
 const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
-  const { summary, toggleVote, currentUser, ensureLoaded } = opinion;
+  const { summary, toggleVote, toggleRepost, ensureLoaded } = opinion;
   const [saved, setSaved] = useState(false);
   const score = summary.upVotes - summary.downVotes;
 
@@ -71,6 +72,17 @@ const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
       </button>
 
       <button
+        onClick={() => toggleRepost()}
+        aria-pressed={summary.reposted}
+        className={`flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold transition active:scale-110 ${
+          summary.reposted ? "text-green-500" : ""
+        }`}
+        aria-label="Repost"
+      >
+        <IoRepeat size={19} /> {summary.repostsCount ?? 0}
+      </button>
+
+      <button
         onClick={share}
         className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold"
         aria-label="Share"
@@ -86,21 +98,6 @@ const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
         {saved ? <IoBookmark size={18} className="text-sky-500" /> : <IoBookmarkOutline size={18} />}
       </button>
 
-      {currentUser?.isPremium || !isPremium ? (
-        <Link
-          href={`/recipe-feed/${postId}`}
-          className="ml-auto rounded-full bg-foreground text-background px-3.5 py-1.5 text-sm font-bold"
-        >
-          View Recipe
-        </Link>
-      ) : (
-        <Link
-          href="/user/membership"
-          className="ml-auto rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 text-white px-3.5 py-1.5 text-sm font-bold"
-        >
-          Premium
-        </Link>
-      )}
     </div>
   );
 };

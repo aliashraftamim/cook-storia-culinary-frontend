@@ -11,7 +11,7 @@ import PostCommentsSection from "./PostCommentsSection";
 import RecipeRatings from "./RecipeRatings";
 
 /** Reddit-style post: header, title, media, action bar, comments. */
-const PostCard = ({ recipe, myVote = 0 }: any) => {
+const PostCard = ({ recipe, myVote = 0, reposted = false }: any) => {
   const opinion = useOpinion(recipe?._id, {
     lazy: true,
     initial: {
@@ -20,6 +20,8 @@ const PostCard = ({ recipe, myVote = 0 }: any) => {
       averageRating: recipe?.averageRating ?? 0,
       ratingsCount: recipe?.ratingsCount ?? 0,
       commentsCount: recipe?.commentsCount ?? 0,
+      repostsCount: recipe?.repostsCount ?? 0,
+      reposted,
       myVote,
     },
   });

@@ -5,7 +5,7 @@ export async function authHeaders(): Promise<Record<string, string>> {
   if (!tokenCache) {
     try {
       const res = await fetch("/api/access-token", { cache: "no-store" });
-      tokenCache = (await res.json())?.token ?? null;
+      tokenCache = (await res.json())?.token || null;
     } catch {
       tokenCache = null;
     }

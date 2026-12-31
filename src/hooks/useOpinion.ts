@@ -13,6 +13,7 @@ import {
   emptySummary,
   fetchComments,
   fetchOpinionSummary,
+  toggleRepostRequest,
   toggleVoteRequest,
 } from "@/src/services/opinion.client";
 
@@ -43,6 +44,12 @@ export function useOpinion(
   }, []);
 
   const initialVote = opts?.initial?.myVote;
+  const initialReposted = opts?.initial?.reposted;
+  useEffect(() => {
+    if (initialReposted !== undefined && !loadedRef.current) {
+      setSummary((s) => (s.reposted === initialReposted ? s : { ...s, reposted: initialReposted }));
+    }
+  }, [initialReposted]);
   useEffect(() => {
     if (initialVote !== undefined && !loadedRef.current) {
       setSummary((s) =>
@@ -176,8 +183,31 @@ export function useOpinion(
     }
   }, [summary]);
 
+  const toggleRepost = useCallback(() => {
+    if (!currentUser) {
+      toast.error("Login to repost");
+      return;
+    }
+    const prev = summary;
+    setSummary({
+      ...prev,
+      reposted: !prev.reposted,
+      repostsCount: Math.max(0, prev.repostsCount + (prev.reposted ? -1 : 1)),
+    });
+    enqueue(async () => {
+      try {
+        const res = await toggleRepostRequest(postId);
+        setSummary((s) => ({ ...s, ...res }));
+      } catch (e: any) {
+        setSummary(prev);
+        toast.error(e?.response?.data?.message ?? "Repost failed");
+      }
+    });
+  }, [currentUser, summary, postId, enqueue]);
+
   return {
     summary,
+    toggleRepost,
     loaded,
     toggleVote,
     saveComment,

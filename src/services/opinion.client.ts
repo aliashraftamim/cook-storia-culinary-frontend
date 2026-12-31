@@ -23,6 +23,8 @@ export interface OpinionSummary {
   ratingsCount: number;
   myVote: 1 | -1 | 0;
   myRate: number;
+  repostsCount: number;
+  reposted: boolean;
 }
 
 export const emptySummary: OpinionSummary = {
@@ -34,6 +36,8 @@ export const emptySummary: OpinionSummary = {
   ratingsCount: 0,
   myVote: 0,
   myRate: 0,
+  repostsCount: 0,
+  reposted: false,
 };
 
 let tokenCache: string | null = null;
@@ -41,7 +45,7 @@ async function authHeaders(): Promise<Record<string, string>> {
   if (!tokenCache) {
     try {
       const res = await fetch("/api/access-token", { cache: "no-store" });
-      tokenCache = (await res.json())?.token ?? null;
+      tokenCache = (await res.json())?.token || null;
     } catch {
       tokenCache = null;
     }
@@ -98,15 +102,24 @@ export async function deleteCommentRequest(id: string) {
   return apiFetch(`/user-opinion/comments/${id}`, "DELETE");
 }
 
-export async function fetchMyVotes(postIds: string[]): Promise<Record<string, number>> {
+export async function fetchMyVotes(postIds: string[]) {
   const headers = await authHeaders();
-  if (!("Authorization" in headers)) return {};
+  if (!("Authorization" in headers)) return { votes: {}, reposts: {} };
   const { data }: any = await nexiosInstance.post(
     "/user-opinion/my-votes",
     { postIds },
     { headers }
   );
-  return data?.data ?? {};
+  return data?.data ?? { votes: {}, reposts: {} };
+}
+
+export async function toggleRepostRequest(postId: string) {
+  const { data }: any = await nexiosInstance.post(
+    "/user-opinion/repost",
+    { postId },
+    { headers: await authHeaders() }
+  );
+  return data?.data as { reposted: boolean; repostsCount: number };
 }
 
 export async function rateRequest(postId: string, rate: number) {
