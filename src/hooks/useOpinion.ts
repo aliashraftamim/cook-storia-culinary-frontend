@@ -86,9 +86,11 @@ export function useOpinion(
       setSummary({
         ...prev,
         myVote: nextVote as 1 | -1 | 0,
-        upVotes: prev.upVotes + (nextVote === 1 ? 1 : 0) - (prev.myVote === 1 ? 1 : 0),
-        downVotes:
-          prev.downVotes + (nextVote === -1 ? 1 : 0) - (prev.myVote === -1 ? 1 : 0),
+        upVotes: Math.max(0, prev.upVotes + (nextVote === 1 ? 1 : 0) - (prev.myVote === 1 ? 1 : 0)),
+        downVotes: Math.max(
+          0,
+          prev.downVotes + (nextVote === -1 ? 1 : 0) - (prev.myVote === -1 ? 1 : 0)
+        ),
       });
       enqueue(async () => {
         try {
