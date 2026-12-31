@@ -1,82 +1,85 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import {
+  IoCheckmarkCircle, IoCheckmark, IoClose, IoSparkles,
+} from "react-icons/io5";
+
+const BENEFITS = [
+  { title: "Premium recipes", desc: "Unlock every premium recipe from top chefs" },
+  { title: "Verified badge", desc: "Blue checkmark on your profile and posts" },
+  { title: "Pro chef status", desc: "Stand out in the feed and search" },
+  { title: "Exclusive tutorials", desc: "In-depth cooking techniques and expert tips" },
+  { title: "Priority support", desc: "Fast help for all your questions" },
+];
 
 const PlanAds = () => {
+  const [selected, setSelected] = useState(true);
   return (
-    <div className="min-h-screen p-6 ">
-      <h1 className="text-4xl font-bold text-center mb-8">
-        Unlock the Full Culinary Experience!
-      </h1>
-      <p className="text-center text-lg mb-4">
-        At <span className="font-bold text-green-500">Forkful</span>,
-        we believe in delivering the best culinary content tailored just for
-        you.
-      </p>
-      <div className="max-w-3xl mx-auto mb-8 text-center">
-        <p className="text- mb-4">
-          Our premium plan opens the door to exclusive recipes, cooking
-          techniques, and expert tips that will elevate your culinary skills.
-        </p>
-        <p className=" mb-4">
-          Join our community of culinary enthusiasts and discover:
-        </p>
-      </div>
+    <div className="min-h-screen pb-24 lg:pb-10">
+      <header className="sticky top-0 z-30 flex items-center gap-4 px-4 py-3 bg-background/80 backdrop-blur-md border-b border-default-200">
+        <Link href="/" aria-label="Close" className="p-1.5 -ml-1.5 rounded-full hover:bg-default-100">
+          <IoClose size={22} />
+        </Link>
+        <h1 className="text-lg font-extrabold">Forkful Premium</h1>
+      </header>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8">
-        <div className=" p-4 rounded-lg shadow-lg shadow-primary-400/50">
-          <h2 className="text-xl font-semibold mb-2">Exclusive Recipes</h2>
-          <p className="text-">
-            Access a vast library of unique recipes curated by top chefs.
-          </p>
+      <div className="px-4 pt-8 max-w-[560px] mx-auto">
+        <div className="flex items-center gap-2 text-sky-500">
+          <IoSparkles size={28} />
+          <span className="text-2xl font-extrabold text-foreground">Premium</span>
         </div>
-        <div className="p-4 rounded-lg shadow-lg shadow-primary-400/50">
-          <h2 className="text-xl font-semibold mb-2">
-            In-Depth Cooking Tutorials
-          </h2>
-          <p className="">
-            Learn advanced cooking techniques through our detailed tutorials.
-          </p>
-        </div>
-        <div className="p-4 rounded-lg shadow-lg shadow-primary-400/50">
-          <h2 className="text-xl font-semibold mb-2">
-            Personalized Meal Plans
-          </h2>
-          <p className="">
-            Get meal plans tailored to your dietary preferences and goals.
-          </p>
-        </div>
-        <div className="p-4 rounded-lg shadow-lg shadow-primary-400/50">
-          <h2 className="text-xl font-semibold mb-2">Priority Support</h2>
-          <p className="">
-            Receive prompt assistance for all your culinary inquiries.
-          </p>
-        </div>
-      </div>
-
-      <div className="text-center">
-        <h1 className="text-2xl font-bold mb-4">Don’t Miss Out!</h1>
-        <p className=" mb-6">
-          **Without a premium plan, you wont be able to access detailed content,
-          recipes, and tutorials.**
+        <h2 className="text-[28px] leading-tight font-extrabold mt-4">
+          Cook like a pro. <br />Share like a star.
+        </h2>
+        <p className="text-default-500 mt-2 text-[15px]">
+          Get the verified badge, unlock premium recipes and stand out in the
+          Forkful community.
         </p>
-        <div className=" w-full flex justify-center items-center">
-          <Link href="/user/membership/payment">
-            <div className="bg-sky-700 rounded-2xl inline-block shadow-sm shadow-sky-500">
-              <div className="group overflow-hidden relative after:duration-500 before:duration-500  duration-500 hover:after:duration-500 hover:after:translate-x-24 hover:before:translate-y-12 hover:before:-translate-x-32 hover:duration-500 after:absolute after:w-24 after:h-24 after:bg-sky-700 after:rounded-full  after:blur-xl after:bottom-32 after:right-16 after:w-12 after:h-12  before:absolute before:w-20 before:h-20 before:bg-sky-400 before:rounded-full  before:blur-xl before:top-20 before:right-16 before:w-12 before:h-12  hover:rotate-12 flex justify-center items-center h-56 w-80 origin-bottom-right bg-neutral-900 rounded-2xl outline outline-slate-400 -outline-offset-8">
-                <div className="z-10 flex flex-col items-center gap-2">
-                  <span className="text-slate-400 text-xl uppercase font-bold">
-                    Hit me👊
-                  </span>
-                  <span className="text-slate-400 text-6xl font-bold">
-                    Premium
-                  </span>
-                  <p className="text-gray-50">Membership</p>
-                </div>
-              </div>
+
+        <button
+          onClick={() => setSelected(!selected)}
+          className={`w-full text-left mt-6 rounded-2xl border-2 p-4 transition ${
+            selected ? "border-sky-500 bg-sky-500/5" : "border-default-200"
+          }`}
+        >
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="font-extrabold text-lg">Premium</p>
+              <p className="text-default-500 text-sm">One-time payment · lifetime access</p>
             </div>
-          </Link>
-        </div>
+            <span className={`w-6 h-6 rounded-full flex items-center justify-center text-white ${selected ? "bg-sky-500" : "bg-default-300"}`}>
+              {selected && <IoCheckmark size={16} />}
+            </span>
+          </div>
+          <p className="mt-3">
+            <span className="text-3xl font-extrabold">$200</span>
+            <span className="text-default-500"> one-time</span>
+          </p>
+        </button>
+
+        <ul className="mt-6 space-y-4">
+          {BENEFITS.map((b) => (
+            <li key={b.title} className="flex gap-3">
+              <IoCheckmarkCircle className="text-sky-500 shrink-0 mt-0.5" size={22} />
+              <div>
+                <p className="font-bold leading-tight">{b.title}</p>
+                <p className="text-default-500 text-sm">{b.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <Link
+          href="/user/membership/payment"
+          className="block text-center mt-8 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-[17px] py-3.5 transition active:scale-[0.98]"
+        >
+          Subscribe &amp; Pay
+        </Link>
+        <p className="text-center text-default-400 text-xs mt-3">
+          Secure payment by Stripe. By subscribing you agree to our Terms.
+        </p>
       </div>
     </div>
   );
