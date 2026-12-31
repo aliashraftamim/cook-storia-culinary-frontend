@@ -1,15 +1,17 @@
 "use client";
 
-import { Chip } from "@nextui-org/chip";
+import { Avatar } from "@nextui-org/avatar";
 import { Image } from "@nextui-org/image";
-import { User } from "@nextui-org/user";
 import moment from "moment";
+import Link from "next/link";
+import { IoEllipsisHorizontal, IoSparkles } from "react-icons/io5";
 
 import { useOpinion } from "@/src/hooks/useOpinion";
 
 import PostCommentsSection from "./PostCommentsSection";
 import RecipeRatings from "./RecipeRatings";
 
+/** Reddit-style post: header, title, media, action bar, comments. */
 const PostCard = ({ recipe, myVote = 0 }: any) => {
   const opinion = useOpinion(recipe?._id, {
     lazy: true,
@@ -22,96 +24,73 @@ const PostCard = ({ recipe, myVote = 0 }: any) => {
       myVote,
     },
   });
+
   return (
-    <div className="min-h-[400px] lg:min-w-full mx-auto w-[90%] sm:w-[90%] md:w-[600px] border border-default-300 p-5 rounded-md  shadow-xl shadow-primary-100 overflow-hidden transition ease-in-out duration-300 transform hover:shadow-2xl ">
-      <div className="flex gap- flex-col w-full">
-        <div className="flex lg:items-center lg:flex-row flex-col gap-5 lg:mb-0 pb-3">
-          <div className="space-y-3 bg-whit lg:w-1/2">
-            <User
-              avatarProps={{
-                src: recipe?.user?.profilePicture,
-              }}
-              className="mb-3"
-              description={moment(recipe?.createdAt).format("MMM YYYY  h:mm a")}
-              name={
-                <h4 className="flex gap-1">
-                  {recipe?.user?.username}
-                  <span>
-                    {recipe?.user?.isPremium ? (
-                      <p className="text-warning-500">(Pro)</p>
-                    ) : (
-                      ""
-                    )}
-                  </span>
-                </h4>
-              }
-            />
-            <div className="">
-              <div className="flex  items-end gap-1">
-                <h3 className="text-lg">{recipe?.title} </h3>
-                <RecipeRatings averageRating={opinion.summary.averageRating} />
-              </div>
-              <p className=" text-sm text-[#9acd32]">
-                #cuisine - {recipe?.cuisine}
-              </p>
-              <p className="text-[12px]">{recipe?.shortDescription}</p>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <Chip color="warning" size="sm" variant="bordered">
-                <p className="">Preparation {recipe?.preparationTime}m</p>
-              </Chip>
-              <Chip color="warning" size="sm" variant="bordered">
-                <p className="">Cooking {recipe?.cookingTime}m</p>
-              </Chip>
-              <Chip color="warning" size="sm" variant="bordered">
-                <p className="">Servings {recipe?.servings}</p>
-              </Chip>
-            </div>
-            <div className="text-[12px]">
-              <p className="text-[13px]">#Nutrition Facts:</p>
+    <article className="w-full border-b border-default-200 lg:border lg:rounded-2xl px-4 py-3 bg-background">
+      <header className="flex items-center gap-2 text-sm">
+        <Avatar size="sm" src={recipe?.user?.profilePicture} name={recipe?.user?.username} />
+        <span className="font-bold">r/{(recipe?.cuisine || "food").replace(/\s+/g, "")}</span>
+        <span className="text-default-500 truncate">
+          · {moment(recipe?.createdAt).fromNow()}
+        </span>
+        {recipe?.isPremium && (
+          <span className="flex items-center gap-0.5 text-yellow-500 font-bold text-xs">
+            <IoSparkles /> Premium
+          </span>
+        )}
+        <button className="ml-auto p-1 text-default-500" aria-label="More options">
+          <IoEllipsisHorizontal size={18} />
+        </button>
+      </header>
 
-              <div className="flex ">
-                <p className=" text-[12px] flex justify-start items-center">
-                  <span className="">calories-</span>{" "}
-                  {recipe?.nutritionFacts.calories}
-                </p>
-                <p className="ml-2 text-[12px] flex justify-start items-center">
-                  <span className="">carbohydrates-</span>{" "}
-                  {recipe?.nutritionFacts.carbohydrates}
-                </p>
-                <p className="ml-2 text-[12px] flex justify-start items-center">
-                  <span className="">fat-</span> {recipe?.nutritionFacts.fat}
-                </p>
-                <p className="ml-2 text-[12px] flex justify-start items-center">
-                  <span className="">protein-</span>{" "}
-                  {recipe?.nutritionFacts.protein}
-                </p>
-              </div>
-            </div>
+      <p className="text-xs text-default-500 mt-1 ml-10">
+        u/{recipe?.user?.username}
+        {recipe?.user?.isPremium ? " · Pro chef" : ""}
+      </p>
 
-            <div className="flex items-center w-full justify-between mt-10 gap-5" />
-          </div>
-          <div className="lg:w-1/2 md:w-full w-full space-y-3">
-            <Image
-              alt="NextUI hero Image with delay"
-              className="w-ful"
-              height={250}
-              isZoomed={true}
-              src={recipe?.imageUrl}
-              width="100%"
-            />
-          </div>
-        </div>
-        <PostCommentsSection
-          opinion={opinion}
-          isPremium={recipe?.isPremium}
-          isProUser={recipe?.user?.isPremium}
-          postId={recipe?._id}
-          recipe={recipe}
-          userId={recipe?.user?._id}
-        />
+      <Link href={`/recipe-feed/${recipe?._id}`} className="block mt-1">
+        <h3 className="text-[17px] font-bold leading-snug flex items-center gap-2">
+          {recipe?.title}
+          <RecipeRatings averageRating={opinion.summary.averageRating} />
+        </h3>
+        {recipe?.shortDescription && (
+          <p className="text-sm text-default-600 mt-0.5 line-clamp-2">
+            {recipe.shortDescription}
+          </p>
+        )}
+      </Link>
+
+      {recipe?.imageUrl && (
+        <Link href={`/recipe-feed/${recipe?._id}`} className="block mt-2.5">
+          <Image
+            alt={recipe?.title}
+            className="w-full max-h-[420px] object-cover rounded-2xl border border-default-200"
+            src={recipe.imageUrl}
+            width="100%"
+          />
+        </Link>
+      )}
+
+      <div className="flex flex-wrap gap-1.5 mt-2.5 text-xs text-default-500">
+        <span className="rounded-full bg-default-100 px-2.5 py-1">Prep {recipe?.preparationTime}m</span>
+        <span className="rounded-full bg-default-100 px-2.5 py-1">Cook {recipe?.cookingTime}m</span>
+        <span className="rounded-full bg-default-100 px-2.5 py-1">Serves {recipe?.servings}</span>
+        {recipe?.nutritionFacts?.calories && (
+          <span className="rounded-full bg-default-100 px-2.5 py-1">
+            {recipe.nutritionFacts.calories} kcal
+          </span>
+        )}
       </div>
-    </div>
+
+      <PostCommentsSection
+        opinion={opinion}
+        isPremium={recipe?.isPremium}
+        isProUser={recipe?.user?.isPremium}
+        postId={recipe?._id}
+        recipe={recipe}
+        userId={recipe?.user?._id}
+      />
+    </article>
   );
 };
 

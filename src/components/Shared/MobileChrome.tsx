@@ -1,0 +1,118 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  IoAdd,
+  IoChatbubbleOutline,
+  IoHome,
+  IoHomeOutline,
+  IoNotificationsOutline,
+  IoPersonOutline,
+  IoSearchOutline,
+  IoSparkles,
+} from "react-icons/io5";
+
+import { useUser } from "@/src/context/user.provider";
+
+const TABS = [
+  { label: "For you", href: "/" },
+  { label: "Following", href: "/recipe-feed" },
+  { label: "Society", href: "/society" },
+  { label: "Discuss", href: "/discus" },
+];
+
+/** Twitter/X-style mobile top bar: avatar | logo | Premium, then tabs. */
+export const MobileTopBar = () => {
+  const { user } = useUser();
+  const pathname = usePathname();
+  return (
+    <header className="lg:hidden sticky top-0 z-40 backdrop-blur-xl bg-background/80 border-b border-default-200">
+      <div className="relative flex items-center justify-between px-4 h-14">
+        <Link href="/user" aria-label="Profile">
+          <Image
+            alt="Profile"
+            className="rounded-full object-cover w-9 h-9"
+            height={36}
+            src={(user as any)?.photo || "/logo.svg"}
+            width={36}
+          />
+        </Link>
+        <Link
+          href="/"
+          className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2"
+          aria-label="Forkful home"
+        >
+          <Image alt="Forkful" className="rounded-lg w-9 h-9" height={36} src="/logo.svg" width={36} />
+          <span className="font-extrabold text-lg tracking-tight">Forkful</span>
+        </Link>
+        <Link
+          href="/user/membership"
+          className="flex items-center gap-1 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold"
+        >
+          <IoSparkles className="text-sky-500" /> Premium
+        </Link>
+      </div>
+      <nav className="flex overflow-x-auto no-scrollbar">
+        {TABS.map((t) => {
+          const active = pathname === t.href;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              className={`relative flex-1 min-w-[92px] text-center py-3 text-[15px] ${
+                active ? "font-extrabold" : "font-medium text-default-500"
+              }`}
+            >
+              {t.label}
+              {active && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-1 w-14 rounded-full bg-sky-500" />
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+    </header>
+  );
+};
+
+/** Twitter/X-style mobile bottom nav with floating compose button. */
+export const MobileBottomNav = () => {
+  const pathname = usePathname();
+  const items = [
+    { href: "/", label: "Home", Icon: pathname === "/" ? IoHome : IoHomeOutline },
+    { href: "/recipe-feed", label: "Search", Icon: IoSearchOutline },
+    { href: "/society", label: "Notifications", Icon: IoNotificationsOutline },
+    { href: "/discus", label: "Messages", Icon: IoChatbubbleOutline },
+    { href: "/user", label: "Profile", Icon: IoPersonOutline },
+  ];
+  return (
+    <>
+      <Link
+        href="/user/add-recipe"
+        aria-label="Create recipe"
+        className="lg:hidden fixed bottom-24 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-sky-500 text-white shadow-lg shadow-sky-500/40 active:scale-95 transition"
+      >
+        <IoAdd size={30} />
+      </Link>
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 backdrop-blur-xl bg-background/85 border-t border-default-200 pb-[env(safe-area-inset-bottom)]">
+        <div className="flex items-center justify-around h-16">
+          {items.map(({ href, label, Icon }) => (
+            <Link
+              key={href + label}
+              href={href}
+              aria-label={label}
+              className={`relative p-2 ${pathname === href ? "" : "text-default-600"}`}
+            >
+              <Icon size={27} />
+              {label === "Home" && pathname === "/" && (
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-sky-500" />
+              )}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </>
+  );
+};

@@ -1,10 +1,15 @@
 "use client";
 
-import { Button } from "@nextui-org/button";
 import Link from "next/link";
-import { AiFillDislike, AiFillLike, AiOutlineDislike, AiOutlineLike } from "react-icons/ai";
-
-import PostShare from "./PostShare";
+import { useState } from "react";
+import {
+  IoArrowDown,
+  IoArrowUp,
+  IoBookmark,
+  IoBookmarkOutline,
+  IoChatbubbleOutline,
+  IoShareOutline,
+} from "react-icons/io5";
 
 interface IProps {
   postId: string;
@@ -12,71 +17,90 @@ interface IProps {
   opinion: any;
 }
 
-/** Presentational: state + optimistic updates live in useOpinion. */
+/** Reddit-style action bar: vote pill, comments, share, save. */
 const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
-  const { summary, toggleVote, currentUser } = opinion;
+  const { summary, toggleVote, currentUser, ensureLoaded } = opinion;
+  const [saved, setSaved] = useState(false);
+  const score = summary.upVotes - summary.downVotes;
 
-  if (!currentUser) {
-    return (
-      <div className="mt-5">
-        <Link href="/login">Login</Link> to see for info
-      </div>
-    );
-  }
-
-  const liked = summary.myVote === 1;
-  const disliked = summary.myVote === -1;
+  const share = async () => {
+    const url = `${window.location.origin}/recipe-feed/${postId}`;
+    if (navigator.share) {
+      try { await navigator.share({ url }); } catch {}
+    } else {
+      await navigator.clipboard.writeText(url).catch(() => {});
+    }
+  };
 
   return (
-    <div>
-      <div className="flex items-center gap-3 w-full">
-        <div className="flex justify-between bg-default-40 gap-2 py-2 rounded-xl w-[110px]">
-          <Button
-            aria-label="Like"
-            aria-pressed={liked}
-            className={`text-sm flex w-[50%] gap-1 transition-transform duration-150 active:scale-125 hover:scale-110 ${liked ? "bg-[#7ba724] text-white" : ""}`}
-            isIconOnly={true}
-            size="sm"
-            onPress={() => toggleVote(1)}
-          >
-            {liked ? <AiFillLike size={18} /> : <AiOutlineLike size={18} />}
-            <span className="text-[12px]">{summary.upVotes}</span>
-          </Button>
-          <Button
-            aria-label="Dislike"
-            aria-pressed={disliked}
-            className="text-sm flex w-[50%] gap-1 transition-transform duration-150 active:scale-125 hover:scale-110"
-            color={disliked ? "danger" : "default"}
-            isIconOnly={true}
-            size="sm"
-            onPress={() => toggleVote(-1)}
-          >
-            {disliked ? <AiFillDislike size={18} /> : <AiOutlineDislike size={18} />}
-            <span className="text-[12px]">{summary.downVotes}</span>
-          </Button>
-        </div>
-
-        {currentUser?.isPremium || !isPremium ? (
-          <Link className="text-default-900/70 w-full" href={`/recipe-feed/${postId}`}>
-            <Button fullWidth className="flex" size="sm" variant="faded">
-              View Full Recipe
-            </Button>
-          </Link>
-        ) : (
-          <Link className="text-white/90 font-medium tracking-wide uppercase w-full" href="/user/membership">
-            <Button
-              fullWidth
-              className="bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600 text-white font-bold border border-yellow-500 hover:from-yellow-500 hover:to-yellow-700 rounded-lg shadow-md hover:shadow-xl shadow-yellow-400/50 hover:scale-105 transform transition-all duration-300 ease-in-out"
-              color="warning"
-              size="sm"
-              variant="faded"
-            >
-              Get Membership
-            </Button>
-          </Link>
-        )}
-        <PostShare id={postId} />
+    <div className="flex items-center gap-2 pt-1">
+      <div className="flex items-center rounded-full bg-default-100 overflow-hidden">
+        <button
+          aria-label="Upvote"
+          aria-pressed={summary.myVote === 1}
+          onClick={() => toggleVote(1)}
+          className={`px-2.5 py-1.5 transition active:scale-125 ${
+            summary.myVote === 1 ? "text-orange-500" : "hover:text-orange-500"
+          }`}
+        >
+          <IoArrowUp size={19} />
+        </button>
+        <span className={`text-sm font-bold min-w-[1.5ch] text-center ${
+          summary.myVote === 1 ? "text-orange-500" : summary.myVote === -1 ? "text-sky-500" : ""
+        }`}>
+          {score}
+        </span>
+        <button
+          aria-label="Downvote"
+          aria-pressed={summary.myVote === -1}
+          onClick={() => toggleVote(-1)}
+          className={`px-2.5 py-1.5 transition active:scale-125 ${
+            summary.myVote === -1 ? "text-sky-500" : "hover:text-sky-500"
+          }`}
+        >
+          <IoArrowDown size={19} />
+        </button>
       </div>
+
+      <button
+        onClick={() => ensureLoaded?.()}
+        className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold"
+        aria-label="Comments"
+      >
+        <IoChatbubbleOutline size={18} /> {summary.commentsCount ?? 0}
+      </button>
+
+      <button
+        onClick={share}
+        className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold"
+        aria-label="Share"
+      >
+        <IoShareOutline size={18} /> Share
+      </button>
+
+      <button
+        onClick={() => setSaved(!saved)}
+        className="rounded-full bg-default-100 p-2"
+        aria-label="Save"
+      >
+        {saved ? <IoBookmark size={18} className="text-sky-500" /> : <IoBookmarkOutline size={18} />}
+      </button>
+
+      {currentUser?.isPremium || !isPremium ? (
+        <Link
+          href={`/recipe-feed/${postId}`}
+          className="ml-auto rounded-full bg-foreground text-background px-3.5 py-1.5 text-sm font-bold"
+        >
+          View Recipe
+        </Link>
+      ) : (
+        <Link
+          href="/user/membership"
+          className="ml-auto rounded-full bg-gradient-to-r from-yellow-400 to-yellow-600 text-white px-3.5 py-1.5 text-sm font-bold"
+        >
+          Premium
+        </Link>
+      )}
     </div>
   );
 };

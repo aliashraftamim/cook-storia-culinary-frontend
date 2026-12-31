@@ -85,7 +85,7 @@ const RecipePosts = () => {
           <CardSkeleton count={4} />
         </div>
       ) : (
-        <div className="grid lg:grid-cols-1 items-center justify-center gap-5 px-5 lg:mx-0 mx-0 w-full overflow-x-hidden">
+        <div className="flex flex-col w-full lg:gap-4">
           {recipes?.map((recipe: any) => (
             <div key={recipe?._id}>
               <PostCard myVote={myVotes[recipe?._id] ?? 0} recipe={recipe} />
