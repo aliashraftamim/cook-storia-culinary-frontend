@@ -77,7 +77,7 @@ export default function SocietyPostCard({
       {post.content && (
         <div
           dangerouslySetInnerHTML={{ __html: post.content }}
-          className="mt-3 max-w-none break-words text-[15px] leading-relaxed [&_a]:font-semibold [&_a]:text-sky-500 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-default-300 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-default-600 [&_h1]:my-2 [&_h1]:text-xl [&_h1]:font-extrabold [&_h2]:my-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+          className="mt-3 max-w-none break-words text-[15px] leading-relaxed [&_a]:font-semibold [&_a]:text-sky-500 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-default-300 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-default-600 [&_h1]:my-2 [&_h1]:text-xl [&_h1]:font-extrabold [&_h2]:my-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl [&_pre]:overflow-x-auto [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
         />
       )}
 
@@ -85,7 +85,7 @@ export default function SocietyPostCard({
         // eslint-disable-next-line @next/next/no-img-element
         <img
           alt="Post image"
-          className="mt-3 max-h-[420px] w-full rounded-xl border border-default-100 object-cover"
+          className="mt-3 aspect-[4/3] w-full rounded-xl border border-default-100 object-cover sm:aspect-video"
           loading="lazy"
           src={post.imageUrl}
         />

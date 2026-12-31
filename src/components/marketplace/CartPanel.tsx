@@ -173,9 +173,9 @@ export default function CartPanel({
     "w-full rounded-xl border border-default-300 bg-transparent px-3 py-2.5 text-sm outline-none focus:border-primary";
 
   return (
-    <div className="space-y-4">
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       {/* Items */}
-      <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+      <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm xl:col-start-1">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <FaShoppingBag className="text-primary" /> Your items
@@ -244,7 +244,7 @@ export default function CartPanel({
       </section>
 
       {/* Bill + coupon */}
-      <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+      <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm xl:sticky xl:top-24 xl:col-start-2 xl:row-span-2">
         <h2 className="mb-3 text-lg font-bold">Bill summary</h2>
 
         <div className="mb-4">
@@ -358,7 +358,7 @@ export default function CartPanel({
       </section>
 
       {/* Delivery + payment */}
-      <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+      <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm xl:col-start-1">
         <h2 className="mb-3 text-lg font-bold">Delivery &amp; payment</h2>
         <div className="space-y-2">
           <input

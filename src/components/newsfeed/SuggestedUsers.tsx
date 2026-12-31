@@ -67,14 +67,14 @@ export default function SuggestedUsers({ users }: { users: FollowUser[] }) {
         </div>
       </header>
 
-      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="-mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {users.map((user) => {
           const isFollowing = !!following[user._id];
 
           return (
             <div
               key={user._id}
-              className="flex w-[150px] shrink-0 flex-col items-center rounded-2xl border border-default-100 bg-default-50/60 px-3 py-4 text-center dark:bg-default-100/40"
+              className="flex w-[150px] shrink-0 flex-col sm:w-auto items-center rounded-2xl border border-default-100 bg-default-50/60 px-3 py-4 text-center dark:bg-default-100/40"
             >
               <Link href={`/user/${user._id}`}>
                 <Avatar

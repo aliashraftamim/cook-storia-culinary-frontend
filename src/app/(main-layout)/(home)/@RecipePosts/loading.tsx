@@ -3,7 +3,7 @@ import { Skeleton } from "@nextui-org/skeleton";
 
 const loading = () => {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div className="mx-auto grid w-full max-w-[640px] grid-cols-1 gap-4 px-4 lg:px-0">
       <Card className="min-h-[400px] w-full space-y-5 p-4" radius="lg">
         <div className="max-w-[300px] w-full flex items-center gap-3">
           <div>

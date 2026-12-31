@@ -104,7 +104,7 @@ export default function GroupChat({
   }
 
   return (
-    <div className="flex h-[65vh] flex-col overflow-hidden rounded-2xl border border-default-200 bg-content1 shadow-sm">
+    <div className="mx-auto flex h-[65dvh] w-full max-w-3xl min-h-[420px] lg:h-[calc(100dvh-320px)] lg:min-h-[480px] flex-col overflow-hidden rounded-2xl border border-default-200 bg-content1 shadow-sm">
       {/* Header strip */}
       <div className="flex items-center gap-2.5 border-b border-default-100 px-4 py-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-500">
@@ -148,7 +148,7 @@ export default function GroupChat({
                   src={m.userId?.profilePicture}
                 />
               )}
-              <div className={`max-w-[75%] ${mine ? "text-right" : ""}`}>
+              <div className={`max-w-[80%] sm:max-w-[65%] ${mine ? "text-right" : ""}`}>
                 {!mine && (
                   <p className="mb-0.5 text-xs font-bold capitalize text-default-600">
                     {m.userId?.username}

@@ -80,7 +80,7 @@ export default function MyOrdersPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 pb-28 lg:pb-6">
+    <div className="mx-auto w-full max-w-4xl min-[1280px]:max-w-6xl px-4 sm:px-6 py-6 pb-6">
       <div className="mb-6 flex items-start justify-between gap-3">
         <div>
           <h1 className="mb-1 flex items-center gap-2 text-2xl font-extrabold">
@@ -120,7 +120,7 @@ export default function MyOrdersPage() {
           </Link>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid gap-3 min-[1280px]:grid-cols-2">
           {orders.map((order) => (
             <li
               key={order.id}

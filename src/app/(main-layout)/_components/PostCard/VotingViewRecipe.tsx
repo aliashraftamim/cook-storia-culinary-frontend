@@ -34,7 +34,7 @@ const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
   };
 
   return (
-    <div className="flex items-center gap-2 pt-1">
+    <div className="flex flex-wrap items-center gap-2 pt-1">
       <div className="flex items-center rounded-full bg-default-100 overflow-hidden">
         <button
           aria-label="Upvote"
@@ -87,7 +87,7 @@ const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
         className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold"
         aria-label="Share"
       >
-        <IoShareOutline size={18} /> Share
+        <IoShareOutline size={18} /> <span className="hidden min-[420px]:inline">Share</span>
       </button>
 
       <button

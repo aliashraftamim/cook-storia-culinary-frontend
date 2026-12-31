@@ -62,7 +62,7 @@ export const MobileTopBar = () => {
             <Link
               key={t.href}
               href={t.href}
-              className={`relative flex-1 min-w-[92px] text-center py-3 text-[15px] ${
+              className={`relative min-w-0 flex-1 truncate px-1 text-center py-3 text-sm sm:text-[15px] ${
                 active ? "font-extrabold" : "font-medium text-default-500"
               }`}
             >

@@ -59,6 +59,11 @@ const userPages = [
     href: "/marketplace",
     icon: <FaStore className="h-5 w-5" />,
   },
+  {
+    name: "Society",
+    href: "/society",
+    icon: <FaUserAlt className="h-5 w-5" />,
+  },
 ];
 
 const adminPages = [
@@ -122,14 +127,14 @@ const SideMenu = () => {
   }, []);
 
   return (
-    <div className="w-[100%] lg:block h-[100vh] dark:bg-neutral-950 rounded-lg">
+    <div className="w-full">
       <ScrollShadow
         hideScrollBar
-        className="w-[100%] lg:block h-[90vh] dark:bg-neutral-950 rounded-lg p-5 flex flex-col justify-between pt-10"
+        className="flex w-full flex-col gap-6 rounded-2xl border border-default-100 bg-content1 p-5 shadow-sm"
       >
         <div>
           {currentUser ? (
-            <div className="flex gap-5">
+            <div className="flex items-center gap-3">
               <Link className="hover:cursor-pointer" href="/user">
                 <Avatar
                   isBordered
@@ -137,7 +142,7 @@ const SideMenu = () => {
                   src={currentUser?.photo}
                 />
               </Link>
-              <div className="relative flex gap-1">
+              <div className="relative min-w-0 flex-1">
                 <p>
                   <Link href="/user">
                     <h4 className="uppercase text-default-800 text-sm">

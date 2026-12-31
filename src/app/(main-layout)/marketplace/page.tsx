@@ -113,7 +113,7 @@ export default function MarketplacePage() {
     );
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 pb-28 lg:pb-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 pb-12 lg:pb-20 xl:pb-6">
       {/* Hero */}
       <div className="relative mb-5 overflow-hidden rounded-3xl bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 p-5 text-white shadow-md sm:p-7">
         <span aria-hidden className="pointer-events-none absolute -right-3 -top-6 text-[7rem] opacity-25">
@@ -167,7 +167,7 @@ export default function MarketplacePage() {
       )}
 
       {/* Categories */}
-      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 sm:-mx-6 sm:px-6 xl:mx-0 xl:flex-wrap xl:overflow-visible xl:px-0 pb-1">
         {CATEGORIES.map((cat) => (
           <button
             key={cat}
@@ -215,10 +215,10 @@ export default function MarketplacePage() {
         </label>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <section>
           {loading ? (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 min-[560px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 min-[1440px]:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="h-72 animate-pulse rounded-2xl bg-default-100" />
               ))}
@@ -230,7 +230,7 @@ export default function MarketplacePage() {
               <p className="text-sm">Try a different search, category or filter.</p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 min-[560px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 min-[1440px]:grid-cols-3">
               {visibleFoods.map((food) => (
                 <FoodCard
                   key={food.id}
@@ -245,7 +245,7 @@ export default function MarketplacePage() {
         </section>
 
         {/* Desktop summary only — checkout lives on /marketplace/cart */}
-        <aside className="hidden lg:block lg:sticky lg:top-24 lg:self-start">
+        <aside className="hidden xl:block xl:sticky xl:top-24 lg:self-start">
           <div className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
             <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
               <FaShoppingCart className="text-primary" /> Your cart
@@ -287,7 +287,7 @@ export default function MarketplacePage() {
 
       {cartCount > 0 && (
         <Link
-          className="fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 font-semibold text-white shadow-lg transition active:scale-95 lg:hidden"
+          className="fixed bottom-24 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-6 py-3 font-semibold text-white shadow-lg transition active:scale-95 lg:bottom-6 lg:left-[calc(50%+152px)] xl:hidden"
           href="/marketplace/cart"
         >
           <FaShoppingCart /> View cart ({cartCount}) · {formatPrice(cartSubtotal)}
