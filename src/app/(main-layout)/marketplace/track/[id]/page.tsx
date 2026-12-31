@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { FaArrowLeft } from "react-icons/fa";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FaArrowLeft, FaStar } from "react-icons/fa";
 import { toast } from "sonner";
 
+import CartBadge from "@/src/components/marketplace/CartBadge";
 import OrderTracker from "@/src/components/marketplace/OrderTracker";
+import StripeCardForm from "@/src/components/marketplace/StripeCardForm";
 import { formatPrice, nextStatus, statusLabel } from "@/src/lib/marketplace";
 import {
   addTip,
   advanceOrderStatus,
   cancelOrder,
+  confirmOrderPayment,
+  createOrderPaymentIntent,
+  createTipPaymentIntent,
   getOrderTracking,
+  submitReview,
 } from "@/src/services/MarketplaceService";
 import type { Order } from "@/src/types/marketplace";
 
@@ -25,60 +31,118 @@ export default function TrackOrderPage({
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [payment, setPayment] = useState<{
+    clientSecret: string;
+    amount: number;
+    kind: "order" | "tip";
+    tipAmount?: number;
+  } | null>(null);
+  const prevStatus = useRef<string | null>(null);
 
   const refresh = useCallback(async () => {
     const result = await getOrderTracking(params.id);
+    if (result) {
+      if (prevStatus.current && prevStatus.current !== result.status) {
+        toast.info(`Order update: ${statusLabel(result.status)}`);
+      }
+      prevStatus.current = result.status;
+    }
     setOrder(result);
     setLoading(false);
   }, [params.id]);
 
   useEffect(() => {
     refresh();
-    // Poll for live status (backend has no socket rooms yet).
     const interval = setInterval(refresh, 15000);
     return () => clearInterval(interval);
   }, [refresh]);
 
-  const handleAddTip = async (amount: number) => {
-    if (!order) return;
+  const run = async (fn: () => Promise<Order>, success?: string) => {
     setBusy(true);
     try {
-      setOrder(await addTip(order.id, amount));
-      toast.success(`Added ${formatPrice(amount)} tip — rider says thanks! 🛵`);
+      const updated = await fn();
+      prevStatus.current = updated.status;
+      setOrder(updated);
+      if (success) toast.success(success);
     } catch (err: any) {
-      toast.error(err?.message || "Could not add tip");
+      toast.error(err?.message || "Something went wrong. Please try again.");
     } finally {
       setBusy(false);
     }
+  };
+
+  const handleAddTip = async (amount: number) => {
+    if (!order) return;
+    // Card orders pay the extra tip through Stripe; COD adds it directly.
+    if (order.paymentMethod === "card" && !order.isLocal) {
+      setBusy(true);
+      try {
+        const { clientSecret } = await createTipPaymentIntent(order.id, amount);
+        setPayment({ clientSecret, amount, kind: "tip", tipAmount: amount });
+      } catch (err: any) {
+        toast.error(
+          err?.status === 503
+            ? "Card payment is not available right now (Stripe not configured)."
+            : err?.message || "Could not start tip payment"
+        );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    await run(
+      () => addTip(order.id, amount),
+      `Added ${formatPrice(amount)} tip — rider says thanks! 🛵`
+    );
+  };
+
+  const handlePayNow = async () => {
+    if (!order) return;
+    setBusy(true);
+    try {
+      const { clientSecret } = await createOrderPaymentIntent(order.id);
+      setPayment({ clientSecret, amount: order.total, kind: "order" });
+    } catch (err: any) {
+      toast.error(
+        err?.status === 503
+          ? "Card payment is not available right now (Stripe not configured on the server)."
+          : err?.message || "Could not start payment"
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePaymentSuccess = async (paymentIntentId: string) => {
+    if (!order || !payment) return;
+    const current = payment;
+    setPayment(null);
+    await run(
+      () =>
+        confirmOrderPayment(order.id, {
+          paymentIntentId,
+          ...(current.kind === "tip"
+            ? { type: "tip" as const, amount: current.tipAmount }
+            : {}),
+        }),
+      current.kind === "tip"
+        ? `Tip paid — rider says thanks! 🛵`
+        : "Payment successful! 🎉"
+    );
   };
 
   const handleSimulate = async () => {
     if (!order) return;
     const next = nextStatus(order.status);
     if (!next) return;
-    setBusy(true);
-    try {
-      // Calls the real PATCH /marketplace/orders/:id/status endpoint.
-      // Until a rider/seller app exists, this demo control advances status.
-      setOrder(await advanceOrderStatus(order.id, next));
-    } catch (err: any) {
-      toast.error(err?.message || "Could not advance status");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleCancel = async () => {
-    if (!order) return;
-    setBusy(true);
-    try {
-      setOrder(await cancelOrder(order.id));
-      toast.success("Order cancelled");
-    } catch (err: any) {
-      toast.error(err?.message || "Could not cancel order");
-    } finally {
-      setBusy(false);
-    }
+    await run(() =>
+      advanceOrderStatus(order.id, next, {
+        // Demo: auto-send the delivery code for the delivered step.
+        deliveryCode: next === "delivered" ? order.deliveryCode : undefined,
+      })
+    );
   };
 
   if (loading) {
@@ -108,16 +172,24 @@ export default function TrackOrderPage({
   }
 
   const next = nextStatus(order.status);
-  const canCancel = ["placed", "confirmed", "preparing"].includes(order.status);
+  const canCancel = order.status === "placed" || order.status === "confirmed";
+  const terminalBad = order.status === "cancelled" || order.status === "rejected";
+  const paymentPending =
+    order.paymentMethod === "card" &&
+    order.paymentStatus === "unpaid" &&
+    !terminalBad;
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6 pb-28 lg:pb-6">
-      <Link
-        className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-default-600 hover:text-primary"
-        href="/marketplace/orders"
-      >
-        <FaArrowLeft /> My orders
-      </Link>
+      <div className="mb-4 flex items-center justify-between">
+        <Link
+          className="inline-flex items-center gap-2 text-sm font-medium text-default-600 hover:text-primary"
+          href="/marketplace/orders"
+        >
+          <FaArrowLeft /> My orders
+        </Link>
+        <CartBadge />
+      </div>
       <h1 className="mb-1 text-2xl font-extrabold">Track your order</h1>
       <p className="mb-5 text-sm text-default-500">
         Order #{order.id.slice(-6).toUpperCase()}
@@ -126,7 +198,37 @@ export default function TrackOrderPage({
 
       <OrderTracker order={order} />
 
-      {order.status !== "cancelled" && (
+      {paymentPending && (
+        <div className="mt-4 rounded-2xl border border-warning/40 bg-warning/10 p-5 shadow-sm">
+          <h2 className="font-bold">⏳ Payment pending</h2>
+          <p className="mt-1 text-sm text-default-700">
+            This card order ({formatPrice(order.total)}) hasn&apos;t been paid
+            yet. Pay now to confirm it, or cancel the order.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!order.isLocal && (
+              <button
+                className="rounded-full bg-primary px-5 py-2.5 font-semibold text-white disabled:opacity-50"
+                disabled={busy}
+                onClick={handlePayNow}
+              >
+                Pay now {formatPrice(order.total)}
+              </button>
+            )}
+            {canCancel && (
+              <button
+                className="rounded-full border border-danger px-5 py-2.5 font-medium text-danger disabled:opacity-50"
+                disabled={busy}
+                onClick={() => run(() => cancelOrder(order.id), "Order cancelled")}
+              >
+                Cancel order
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!terminalBad && (
         <div className="mt-4 rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
           <h2 className="font-bold">
             {order.status === "delivered"
@@ -136,8 +238,11 @@ export default function TrackOrderPage({
           <p className="mb-3 text-sm text-default-500">
             Current tip: {formatPrice(order.tip)}. Extra tips go 100% to the
             rider.
+            {order.paymentMethod === "card" && !order.isLocal
+              ? " Card tips are paid securely via Stripe."
+              : ""}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {EXTRA_TIPS.map((amount) => (
               <button
                 key={amount}
@@ -152,27 +257,139 @@ export default function TrackOrderPage({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {canCancel && (
-          <button
-            className="rounded-full border border-danger px-4 py-2 text-sm font-medium text-danger disabled:opacity-50"
-            disabled={busy}
-            onClick={handleCancel}
-          >
-            Cancel order
-          </button>
-        )}
-        {!order.isLocal && next && (
-          <button
-            className="rounded-full border border-dashed border-default-400 px-4 py-2 text-sm text-default-500 disabled:opacity-50"
-            disabled={busy}
-            title="Demo only: advances status through the real API until a rider app exists"
-            onClick={handleSimulate}
-          >
-            🧪 Simulate: {statusLabel(next)}
-          </button>
-        )}
-      </div>
+      {order.status === "delivered" && (
+        <div className="mt-4 rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+          {order.review ? (
+            <>
+              <h2 className="font-bold">Your review ⭐</h2>
+              <p className="mt-2 flex gap-1" aria-label={`${order.review.rating} out of 5 stars`}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <FaStar
+                    key={star}
+                    className={
+                      star <= (order.review?.rating ?? 0)
+                        ? "text-warning"
+                        : "text-default-300"
+                    }
+                  />
+                ))}
+              </p>
+              {order.review.comment && (
+                <p className="mt-2 text-sm text-default-600">
+                  “{order.review.comment}”
+                </p>
+              )}
+              <p className="mt-1 text-xs text-default-500">
+                Thanks for reviewing!
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-bold">How was your food? ⭐</h2>
+              <div className="mt-2 flex gap-1">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    aria-label={`Rate ${star} stars`}
+                    className="p-1 transition active:scale-90"
+                    onClick={() => setRating(star)}
+                  >
+                    <FaStar
+                      className={`h-7 w-7 ${star <= rating ? "text-warning" : "text-default-300"}`}
+                    />
+                  </button>
+                ))}
+              </div>
+              <textarea
+                className="mt-3 w-full rounded-xl border border-default-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-primary"
+                placeholder="Write a short review (optional)"
+                rows={2}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+              />
+              <button
+                className="mt-3 rounded-full bg-primary px-5 py-2.5 font-semibold text-white disabled:opacity-50"
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => submitReview(order.id, rating, comment.trim() || undefined),
+                    "Thanks for your review! ⭐"
+                  )
+                }
+              >
+                Submit review
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {canCancel && !paymentPending && (
+        <button
+          className="mt-4 rounded-full border border-danger px-4 py-2 text-sm font-medium text-danger disabled:opacity-50"
+          disabled={busy}
+          onClick={() => run(() => cancelOrder(order.id), "Order cancelled")}
+        >
+          Cancel order
+        </button>
+      )}
+
+      {!terminalBad && order.status !== "delivered" && (
+        <details className="mt-6 rounded-2xl border border-dashed border-default-300 p-4 text-sm text-default-500">
+          <summary className="cursor-pointer font-medium">
+            🧪 Demo controls
+          </summary>
+          <p className="mt-2">
+            Until seller/rider apps are live, simulate the next step through
+            the real API. The delivered step sends your delivery code
+            automatically.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {next && (
+              <button
+                className="rounded-full border border-default-400 px-4 py-2 font-medium disabled:opacity-50"
+                disabled={busy}
+                onClick={handleSimulate}
+              >
+                Simulate: {statusLabel(next)}
+              </button>
+            )}
+            {(order.status === "placed" || order.status === "confirmed") && (
+              <button
+                className="rounded-full border border-danger/60 px-4 py-2 font-medium text-danger disabled:opacity-50"
+                disabled={busy}
+                onClick={() =>
+                  run(
+                    () => advanceOrderStatus(order.id, "rejected"),
+                    "Order rejected (demo)"
+                  )
+                }
+              >
+                Simulate reject
+              </button>
+            )}
+            {canCancel && (
+              <button
+                className="rounded-full border border-danger/60 px-4 py-2 font-medium text-danger disabled:opacity-50"
+                disabled={busy}
+                onClick={() => run(() => cancelOrder(order.id), "Order cancelled")}
+              >
+                Simulate cancel
+              </button>
+            )}
+          </div>
+        </details>
+      )}
+
+      {payment && (
+        <StripeCardForm
+          amount={payment.amount}
+          clientSecret={payment.clientSecret}
+          title={payment.kind === "tip" ? "Pay rider tip" : "Pay for your order"}
+          onClose={() => setPayment(null)}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
     </div>
   );
 }
