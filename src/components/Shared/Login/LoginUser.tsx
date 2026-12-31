@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
 import { loginUser } from "@/src/services/AuthService";
+import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 type TLoginFormInputs = { email: string; password: string };
 
@@ -59,14 +60,14 @@ const Login = () => {
       onSubmit={handleSubmit(loginUserHandler)}
     >
       <Image
-        alt="Forkful"
+        alt="Savoria"
         className="w-14 h-14 rounded-2xl mx-auto"
         height={56}
-        src="/logo.svg"
+        src={SAVORIA_LOGO} unoptimized
         width={56}
       />
       <h1 className="text-[31px] font-extrabold text-center mt-6 mb-8">
-        Sign in to Forkful
+        Sign in to Savoria
       </h1>
 
       <div className="space-y-4">

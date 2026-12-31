@@ -208,7 +208,7 @@ export default function FollowListModal({
                             Suggested for you
                           </h3>
                           <p className="text-small text-default-500">
-                            Popular chefs on Forkful — tap Follow to see
+                            Popular chefs on Savoria — tap Follow to see
                             their recipes in your feed.
                           </p>
                         </div>

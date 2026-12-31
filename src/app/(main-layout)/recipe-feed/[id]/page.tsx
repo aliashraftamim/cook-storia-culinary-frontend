@@ -113,7 +113,7 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
           <Avatar src={author.profilePicture} name={author.username} />
           <div>
             <p className="font-bold leading-tight flex items-center gap-1">
-              {author.username ?? "Forkful Chef"}
+              {author.username ?? "Savoria Chef"}
               {author.isPremium && <IoCheckmarkCircle className="text-sky-500" />}
             </p>
             <p className="text-sm text-default-500 leading-tight">

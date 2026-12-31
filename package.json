@@ -1,5 +1,6 @@
 {
-  "name": "next-app-template",
+  "name": "savoria",
+  "description": "Savoria \u2014 the food social network. Cook, share, savor together.",
   "version": "0.0.1",
   "private": true,
   "scripts": {

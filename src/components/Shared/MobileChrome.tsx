@@ -15,6 +15,7 @@ import {
 } from "react-icons/io5";
 
 import { useUser } from "@/src/context/user.provider";
+import { SAVORIA_LOGO } from "@/src/assets/savoriaLogo";
 
 const TABS = [
   { label: "For you", href: "/" },
@@ -36,17 +37,17 @@ export const MobileTopBar = () => {
             alt="Profile"
             className="rounded-full object-cover w-9 h-9"
             height={36}
-            src={(user as any)?.photo || "/logo.svg"}
+            src={(user as any)?.photo || SAVORIA_LOGO} unoptimized
             width={36}
           />
         </Link>
         <Link
           href="/"
           className="absolute left-1/2 -translate-x-1/2 flex items-center gap-2"
-          aria-label="Forkful home"
+          aria-label="Savoria home"
         >
-          <Image alt="Forkful" className="rounded-lg w-9 h-9" height={36} src="/logo.svg" width={36} />
-          <span className="font-extrabold text-lg tracking-tight">Forkful</span>
+          <Image alt="Savoria" className="rounded-lg w-9 h-9" height={36} src={SAVORIA_LOGO} unoptimized width={36} />
+          <span className="font-extrabold text-lg tracking-tight">Savoria</span>
         </Link>
         <Link
           href="/user/membership"

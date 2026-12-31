@@ -3,25 +3,27 @@ import clsx from "clsx";
 import { Metadata, Viewport } from "next";
 import { ReactNode } from "react";
 
+import SplashScreen from "@/src/components/Shared/SplashScreen";
 import { fontSans } from "@/src/config/fonts";
-import { siteConfig } from "@/src/config/site";
+import { SITE_URL, siteConfig } from "@/src/config/site";
 
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://cook-storia-culinary-frontend.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: siteConfig.name,
     template: `%s - ${siteConfig.name}`,
   },
   description: siteConfig.description,
-  keywords: ["recipes", "cooking", "food", "recipe sharing", "Forkful"],
+  keywords: ["recipes", "cooking", "food", "recipe sharing", "Savoria"],
   openGraph: {
     title: siteConfig.name,
     description: siteConfig.description,
-    url: "https://cook-storia-culinary-frontend.vercel.app",
+    url: SITE_URL,
     siteName: siteConfig.name,
     type: "website",
+    images: [{ url: "/icon.svg", width: 512, height: 512, alt: "Savoria" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -29,14 +31,15 @@ export const metadata: Metadata = {
     description: siteConfig.description,
   },
   icons: {
-    icon: "/logo.svg",
+    icon: "/icon.svg",
+    apple: "/icon.svg",
   },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "white" },
-    { media: "(prefers-color-scheme: dark)", color: "black" },
+    { media: "(prefers-color-scheme: light)", color: "#0B5D3B" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B5D3B" },
   ],
 };
 
@@ -50,6 +53,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           fontSans.variable
         )}
       >
+        {/* Hide the splash before first paint on repeat visits this session */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('savoria-splash-seen')==='1'){document.documentElement.dataset.splashSeen='1'}}catch(e){}",
+          }}
+        />
+        <SplashScreen />
         <Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>
           <div>
             <main>{children}</main>
