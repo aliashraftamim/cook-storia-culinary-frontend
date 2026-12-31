@@ -1,5 +1,6 @@
 import { Avatar } from "@nextui-org/avatar";
 import { Button } from "@nextui-org/button";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -46,8 +47,9 @@ const AllSocieties = () => {
     <div className=" text-white rounded-lg">
       <div className="space-y-2">
         {societies.map((society: ISociety) => (
-          <div
+          <Link
             key={society._id}
+            href={`/society/${society._id}`}
             className="flex items-center justify-between p-4 rounded-lg shadow-md transition dark:bg-neutral-800 hover:bg-neutral-300"
           >
             {/* Avatar Section */}
@@ -77,11 +79,11 @@ const AllSocieties = () => {
               className="hover:bg-[#88b72b]"
               radius="sm"
               size="sm"
-              onClick={() => connect(society._id)}
+              onClick={(e) => { e.preventDefault(); connect(society._id); }}
             >
-              Connect
+              Join
             </Button>
-          </div>
+          </Link>
         ))}
       </div>
     </div>
