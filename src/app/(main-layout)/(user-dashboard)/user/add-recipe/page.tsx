@@ -31,6 +31,22 @@ const CreateRecipe = () => {
   const [quillError, setQuillError] = useState<string | null>(null);
   const { user: currentUser } = useUser();
   const [updateLoading, setupUpdateLoading] = useState(false);
+  const [open, setOpen] = useState<Record<string, boolean>>({ details: true });
+  const toggle = (k: string) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+  const SectionHead = ({ k, title, hint }: any) => (
+    <button
+      type="button"
+      onClick={() => toggle(k)}
+      className="w-full flex items-center justify-between py-3 text-left"
+      aria-expanded={!!open[k]}
+    >
+      <span>
+        <span className="block font-extrabold text-[17px]">{title}</span>
+        {hint && <span className="block text-sm text-default-500">{hint}</span>}
+      </span>
+      <span className={`text-default-500 transition-transform ${open[k] ? "rotate-180" : ""}`}>⌄</span>
+    </button>
+  );
 
   const {
     register,
@@ -170,10 +186,9 @@ const CreateRecipe = () => {
         <div className="px-4 space-y-6">
 
         {/* Part 1: Recipe Details */}
-        <fieldset className="flex flex-wrap gap-5">
-          <legend className="text-2xl font-semibold mb-4">
-            Recipe Details
-          </legend>
+        <fieldset className="border-b border-default-200">
+          <SectionHead k="details" title="Recipe Details" hint="Title, servings, time & photo" />
+          {open.details && (<div className="flex flex-wrap gap-5 pb-4">
           <div className="lg:w-[48%] w-full">
             <Input
               {...register("title", { required: "Title is required" })}
@@ -277,13 +292,13 @@ const CreateRecipe = () => {
               </span>
             )}
           </div>
+        </div>)}
         </fieldset>
 
         {/* Part 2: Ingredients and Nutrition Facts */}
-        <fieldset>
-          <legend className="text-2xl font-semibold mb-4">
-            Ingredients and Nutrition Facts
-          </legend>
+        <fieldset className="border-b border-default-200">
+          <SectionHead k="ingredients" title="Ingredients & Nutrition" hint="What goes in, calories and macros" />
+          {open.ingredients && (<div className="flex flex-wrap gap-5 pb-4">
           <div className="flex flex-wrap gap-5">
             <Controller
               control={control}
@@ -391,13 +406,13 @@ const CreateRecipe = () => {
               </div>
             </div>
           </div>
+        </div>)}
         </fieldset>
 
         {/* Part 3: Categories, Tags, Dietary Restrictions, Cuisine */}
-        <fieldset className="flex flex-wrap gap-5">
-          <legend className="text-2xl font-semibold mb-4">
-            Categories, Tags, Dietary Restrictions, Cuisine
-          </legend>
+        <fieldset className="border-b border-default-200">
+          <SectionHead k="categories" title="Categories & Tags" hint="Cuisine, tags, dietary options" />
+          {open.categories && (<div className="flex flex-wrap gap-5 pb-4">
           <Controller
             control={control}
             name="categories"
@@ -508,13 +523,13 @@ const CreateRecipe = () => {
               {errors.cuisine.message}
             </span>
           )}
+        </div>)}
         </fieldset>
 
         {/* Part 4: Instructions */}
-        <fieldset>
-          <legend className="text-2xl font-semibold mb-4">
-            Recipe Instructions
-          </legend>
+        <fieldset className="border-b border-default-200">
+          <SectionHead k="instructions" title="Instructions" hint="Step-by-step cooking process" />
+          {open.instructions && (<div className="flex flex-wrap gap-5 pb-4">
           <div className="quill-container mb-2">
             <ReactQuill
               formats={formats}
@@ -525,6 +540,7 @@ const CreateRecipe = () => {
             />
           </div>
           {quillError && <p className="text-red-500">{quillError}</p>}
+        </div>)}
         </fieldset>
 
         <div className="w-full flex justify-center">
