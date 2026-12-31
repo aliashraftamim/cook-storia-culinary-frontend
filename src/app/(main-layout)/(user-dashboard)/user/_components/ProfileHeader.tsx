@@ -168,8 +168,7 @@ const ProfileHeader = ({ userId }: userId) => {
             <strong className="font-extrabold">{myFollows}</strong>{" "}
             <span className="text-default-500">Following</span>
           </span>
-          <span className="flex items-center gap-1">
-            <strong className="font-extrabold">{myFollowers}</strong>
+          <span>
             <FollowersModal allFollowers={allFollowers} />
           </span>
         </div>
