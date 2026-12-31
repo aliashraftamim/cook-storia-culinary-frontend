@@ -23,12 +23,11 @@ export function StoryCarousel() {
       try {
         const { data }: any = await nexiosInstance.get("/story");
 
-        if (data?.success) {
-          setStoriesData(data.data);
-          setLoading(false);
-        }
-      } catch (error: any) {
-        toast.error(error.message || "Failed to get stories");
+        if (data?.success) setStoriesData(data.data ?? []);
+      } catch {
+        // stories are optional; never block the feed
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -57,12 +56,20 @@ export function StoryCarousel() {
     <Card key={card?._id + index} card={card} index={index} />
   ));
 
+  if (cards.length === 0) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-3 border-b border-default-200 overflow-x-auto">
+        <AddStory setRefacing={setRefacing} />
+        <p className="text-sm text-default-500">Add your story</p>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full overflow-hidden h-auto pb-5 flex flex-row relative ">
       <div className="absolute z-20 bottom-5 left-5">
         <AddStory setRefacing={setRefacing} />
       </div>
-
       <div className="w-full ">
         <Carousel items={cards} />
       </div>

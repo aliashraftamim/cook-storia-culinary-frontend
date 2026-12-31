@@ -1,33 +1,12 @@
-import { Card } from "@nextui-org/card";
-import { Skeleton } from "@nextui-org/skeleton";
-
-const StorySkeleton = () => {
-  return (
-    <div className="flex gap-5 p-5  w-full">
-      {fakeData.map((_, index) => (
-        <Card
-          key={index}
-          className="min-h-[300px w-full  p- bg-transparent"
-          radius="lg"
-        >
-          <div className="max-w-[400px] w-full flex items-center gap-3">
-            <div>
-              <Skeleton className="flex rounded-full size-12" />
-            </div>
-            <div className="w-full flex flex-col gap-2">
-              <Skeleton className="h-3 w-3/5 rounded-lg" />
-              <Skeleton className="h-2 w-4/6 rounded-lg" />
-            </div>
-          </div>
-
-          <Skeleton className="rounded-2xl mt-3 w-full h-60" />
-          <div className="space-y-3" />
-        </Card>
-      ))}
-    </div>
-  );
-};
-
-const fakeData = Array.from({ length: 4 });
+const StorySkeleton = () => (
+  <div className="flex gap-4 px-4 py-3 border-b border-default-200 overflow-hidden animate-pulse" aria-label="Loading stories">
+    {Array.from({ length: 6 }).map((_, i) => (
+      <div key={i} className="flex flex-col items-center gap-1.5 shrink-0">
+        <div className="w-16 h-16 rounded-full bg-default-200" />
+        <div className="h-2.5 w-12 rounded bg-default-200" />
+      </div>
+    ))}
+  </div>
+);
 
 export default StorySkeleton;
