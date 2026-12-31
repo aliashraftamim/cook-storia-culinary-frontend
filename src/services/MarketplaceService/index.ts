@@ -2,25 +2,30 @@ import {
   SEED_FOODS,
   calcTotals,
   getLocalOrder,
+  loadAvailability,
+  loadLocalFoods,
   loadLocalOrders,
+  saveAvailability,
+  saveLocalFood,
   saveLocalOrder,
 } from "@/src/lib/marketplace";
 import { authHeaders } from "@/src/services/authHeaders";
 import type {
   CartItem,
+  CouponValidation,
   FoodItem,
   Order,
   OrderStatus,
+  PaymentMethod,
+  Rider,
 } from "@/src/types/marketplace";
 
 /**
- * Marketplace API — backend module: cookstoria-backend
- * src/app/modules/Marketplace, mounted at /api/v1/marketplace.
+ * Marketplace API — backend module mounted at /api/v1/marketplace.
  * NEXT_PUBLIC_BASE_API should already include /api/v1 (same as other services).
  *
- * The seed catalogue + localStorage are ONLY an offline fallback for when
- * the API is unreachable (e.g. backend not deployed yet); API data always
- * wins when it responds.
+ * Seed catalogue + localStorage are ONLY an offline fallback for when the
+ * API is unreachable; API data always wins when it responds.
  */
 
 const BASE = process.env.NEXT_PUBLIC_BASE_API;
@@ -32,11 +37,15 @@ const mapFood = (f: any): FoodItem => ({
   price: f.price,
   image: f.image ?? "🍽️",
   category: f.category,
-  kitchenName: f.kitchenName,
+  kitchenName: f.kitchenName ?? "Home Kitchen",
   rating: f.rating ?? 4.5,
+  ratingCount: f.ratingCount ?? f.reviewsCount ?? undefined,
   prepTimeMins: f.prepTimeMins ?? 20,
   tags: f.tags ?? [],
   isAvailable: f.isAvailable !== false,
+  stock: f.stock === undefined ? null : f.stock,
+  discountPercent: f.discountPercent ?? undefined,
+  originalPrice: f.originalPrice ?? undefined,
 });
 
 const mapOrder = (o: any): Order => ({
@@ -46,25 +55,47 @@ const mapOrder = (o: any): Order => ({
     name: i.name,
     price: i.price,
     qty: i.qty,
+    image: i.image,
   })),
-  subtotal: o.subtotal,
-  deliveryFee: o.deliveryFee,
+  subtotal: o.subtotal ?? 0,
+  discount: o.discount ?? 0,
+  couponCode: o.couponCode || undefined,
+  deliveryFee: o.deliveryFee ?? 0,
   tip: o.tip ?? 0,
-  total: o.total,
-  deliveryAddress: o.deliveryAddress,
+  total: o.total ?? 0,
+  deliveryAddress: o.deliveryAddress ?? "",
   phone: o.phone,
+  deliveryInstructions: o.deliveryInstructions || undefined,
+  paymentMethod: o.paymentMethod ?? "cash_on_delivery",
+  paymentStatus: o.paymentStatus ?? "unpaid",
+  deliveryCode: o.deliveryCode ? String(o.deliveryCode) : undefined,
   status: o.status,
   statusHistory: (o.statusHistory ?? []).map((h: any) => ({
     status: h.status,
     at: new Date(h.at).toISOString(),
   })),
   rider: o.rider?.name ? o.rider : undefined,
-  placedAt: new Date(o.placedAt ?? o.createdAt).toISOString(),
+  review: o.review?.rating
+    ? {
+        rating: o.review.rating,
+        comment: o.review.comment,
+        at: o.review.at ? new Date(o.review.at).toISOString() : undefined,
+      }
+    : undefined,
+  placedAt: new Date(o.placedAt ?? o.createdAt ?? Date.now()).toISOString(),
   etaMins: o.etaMins ?? 35,
 });
 
+export class MarketplaceApiError extends Error {
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!BASE) throw new Error("NEXT_PUBLIC_BASE_API is not set");
+  if (!BASE) throw new MarketplaceApiError("NEXT_PUBLIC_BASE_API is not set");
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
@@ -76,10 +107,16 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.success) {
-    throw new Error(json?.message || `Marketplace API error (${res.status})`);
+    throw new MarketplaceApiError(
+      json?.message || `Marketplace API error (${res.status})`,
+      res.status
+    );
   }
   return json.data as T;
 }
+
+const isUnreachable = (err: any) =>
+  !err?.status || err.status >= 500 || err.status === 404;
 
 export interface FoodQuery {
   search?: string;
@@ -98,8 +135,11 @@ export const getFoodItems = async (
     const data = await api<any[]>(`/marketplace/foods${qs ? `?${qs}` : ""}`);
     return { foods: data.map(mapFood), fromApi: true };
   } catch {
-    // Offline fallback: seed catalogue, filtered locally.
-    let foods = SEED_FOODS;
+    // Offline fallback: locally added foods + seed catalogue, filtered locally.
+    const availability = loadAvailability();
+    let foods = [...loadLocalFoods(), ...SEED_FOODS].map((f) =>
+      f.id in availability ? { ...f, isAvailable: availability[f.id] } : f
+    );
     if (query.category && query.category !== "All")
       foods = foods.filter((f) => f.category === query.category);
     if (query.search) {
@@ -115,16 +155,67 @@ export const getFoodItems = async (
   }
 };
 
+/* ---------------- coupons ---------------- */
+
+const OFFLINE_COUPONS: Record<string, { pct: number; cap: number }> = {
+  WELCOME10: { pct: 10, cap: 150 },
+  COOK20: { pct: 20, cap: 200 },
+};
+
+export const validateCoupon = async (
+  code: string,
+  subtotal: number
+): Promise<CouponValidation> => {
+  const normalized = code.trim().toUpperCase();
+  try {
+    const data = await api<any>("/marketplace/coupons/validate", {
+      method: "POST",
+      body: JSON.stringify({ code: normalized, subtotal }),
+    });
+    return {
+      valid: !!data.valid,
+      discount: data.discount ?? 0,
+      message: data.message ?? (data.valid ? "Coupon applied" : "Invalid coupon"),
+    };
+  } catch (err: any) {
+    if (!isUnreachable(err)) {
+      return { valid: false, discount: 0, message: err?.message || "Invalid coupon" };
+    }
+    const coupon = OFFLINE_COUPONS[normalized];
+    if (!coupon)
+      return { valid: false, discount: 0, message: "Invalid coupon code (offline mode)" };
+    const discount = Math.min(Math.round((subtotal * coupon.pct) / 100), coupon.cap);
+    return {
+      valid: true,
+      discount,
+      message: `${normalized} applied — ${coupon.pct}% off (offline mode)`,
+    };
+  }
+};
+
+/* ---------------- orders ---------------- */
+
 export interface PlaceOrderInput {
   cart: CartItem[];
   tipPercent: number;
   customTip?: number | null;
   deliveryAddress: string;
   phone?: string;
+  paymentMethod?: PaymentMethod;
+  couponCode?: string;
+  /** client-computed discount, used only for the offline fallback total */
+  discount?: number;
+  deliveryInstructions?: string;
 }
 
 export const placeOrder = async (input: PlaceOrderInput): Promise<Order> => {
-  const totals = calcTotals(input.cart, input.tipPercent, input.customTip);
+  const totals = calcTotals(
+    input.cart,
+    input.tipPercent,
+    input.customTip,
+    input.discount ?? 0
+  );
+  const paymentMethod = input.paymentMethod ?? "cash_on_delivery";
   try {
     const data = await api<any>("/marketplace/orders", {
       method: "POST",
@@ -132,16 +223,23 @@ export const placeOrder = async (input: PlaceOrderInput): Promise<Order> => {
         items: input.cart.map((i) => ({ foodId: i.food.id, qty: i.qty })),
         deliveryAddress: input.deliveryAddress,
         phone: input.phone ?? "",
-        tip: totals.tip, // server recomputes subtotal/fee/total from DB prices
+        tip: totals.tip, // server recomputes subtotal/fee/discount/total
+        paymentMethod,
+        couponCode: input.couponCode || undefined,
+        deliveryInstructions: input.deliveryInstructions || undefined,
       }),
     });
     return mapOrder(data);
   } catch (err: any) {
-    // Only fall back locally when the API is unreachable / unauthenticated
-    // seed items can't exist in DB. A validation error from a reachable
-    // API should surface — but we can't reliably tell them apart here,
-    // so rethrow if the message looks like a server validation message.
-    if (/unavailable|required|not your order/i.test(err?.message ?? "")) {
+    // Surface real server validation errors; fall back locally only when
+    // the API is unreachable / items can't exist in DB (seed ids).
+    if (
+      err?.status &&
+      err.status < 500 &&
+      /unavailable|required|not your order|coupon|minimum|stock|invalid/i.test(
+        err?.message ?? ""
+      )
+    ) {
       throw err;
     }
     const now = new Date();
@@ -152,10 +250,16 @@ export const placeOrder = async (input: PlaceOrderInput): Promise<Order> => {
         name: i.food.name,
         price: i.food.price,
         qty: i.qty,
+        image: i.food.image.startsWith("http") ? undefined : i.food.image,
       })),
       ...totals,
+      couponCode: input.couponCode || undefined,
       deliveryAddress: input.deliveryAddress,
       phone: input.phone,
+      deliveryInstructions: input.deliveryInstructions || undefined,
+      paymentMethod,
+      paymentStatus: "unpaid",
+      deliveryCode: String(Math.floor(1000 + Math.random() * 9000)),
       status: "placed",
       statusHistory: [{ status: "placed", at: now.toISOString() }],
       placedAt: now.toISOString(),
@@ -174,7 +278,6 @@ export const getMyOrders = async (): Promise<{
   try {
     const data = await api<any[]>("/marketplace/orders/my");
     const apiOrders = data.map(mapOrder);
-    // Keep any local-only orders visible alongside API orders.
     const local = loadLocalOrders().filter(
       (o) => !apiOrders.some((a) => a.id === o.id)
     );
@@ -199,13 +302,22 @@ export const getOrderTracking = async (id: string): Promise<Order | null> => {
   }
 };
 
+const updateLocalOrder = (id: string, patch: Partial<Order>): Order => {
+  const order = getLocalOrder(id);
+  if (!order) throw new Error("Order not found");
+  const updated = { ...order, ...patch };
+  saveLocalOrder(updated);
+  return updated;
+};
+
 export const addTip = async (id: string, amount: number): Promise<Order> => {
   if (id.startsWith("local-")) {
     const order = getLocalOrder(id);
     if (!order) throw new Error("Order not found");
-    const updated = { ...order, tip: order.tip + amount, total: order.total + amount };
-    saveLocalOrder(updated);
-    return updated;
+    return updateLocalOrder(id, {
+      tip: order.tip + amount,
+      total: order.total + amount,
+    });
   }
   const data = await api<any>(`/marketplace/orders/${id}/tip`, {
     method: "PATCH",
@@ -214,18 +326,47 @@ export const addTip = async (id: string, amount: number): Promise<Order> => {
   return mapOrder(data);
 };
 
-/** Advance status via the real PATCH endpoint (demo "simulate" control). */
+export interface StatusUpdateOptions {
+  deliveryCode?: string;
+  rider?: Rider;
+}
+
+/** Advance/set status via the real PATCH endpoint (seller + demo controls). */
 export const advanceOrderStatus = async (
   id: string,
-  status: OrderStatus
+  status: OrderStatus,
+  options: StatusUpdateOptions = {}
 ): Promise<Order> => {
   const rider =
-    status === "picked_up"
+    options.rider ??
+    (status === "picked_up"
       ? { name: "Rahim Uddin", phone: "01XXXXXXXXX", rating: 4.9 }
-      : undefined;
+      : undefined);
+  if (id.startsWith("local-")) {
+    const order = getLocalOrder(id);
+    if (!order) throw new Error("Order not found");
+    return updateLocalOrder(id, {
+      status,
+      rider: rider ?? order.rider,
+      paymentStatus:
+        status === "delivered" && order.paymentMethod === "cash_on_delivery"
+          ? "paid"
+          : (status === "cancelled" || status === "rejected") &&
+              order.paymentStatus === "paid"
+            ? "refunded"
+            : order.paymentStatus,
+      statusHistory: order.statusHistory.some((h) => h.status === status)
+        ? order.statusHistory
+        : [...order.statusHistory, { status, at: new Date().toISOString() }],
+    });
+  }
   const data = await api<any>(`/marketplace/orders/${id}/status`, {
     method: "PATCH",
-    body: JSON.stringify({ status, rider }),
+    body: JSON.stringify({
+      status,
+      deliveryCode: options.deliveryCode,
+      rider,
+    }),
   });
   return mapOrder(data);
 };
@@ -234,19 +375,185 @@ export const cancelOrder = async (id: string): Promise<Order> => {
   if (id.startsWith("local-")) {
     const order = getLocalOrder(id);
     if (!order) throw new Error("Order not found");
-    const updated: Order = {
-      ...order,
+    return updateLocalOrder(id, {
       status: "cancelled",
+      paymentStatus: order.paymentStatus === "paid" ? "refunded" : order.paymentStatus,
       statusHistory: [
         ...order.statusHistory,
         { status: "cancelled", at: new Date().toISOString() },
       ],
-    };
-    saveLocalOrder(updated);
-    return updated;
+    });
   }
   const data = await api<any>(`/marketplace/orders/${id}/cancel`, {
     method: "POST",
   });
   return mapOrder(data);
+};
+
+export const submitReview = async (
+  id: string,
+  rating: number,
+  comment?: string
+): Promise<Order> => {
+  if (id.startsWith("local-")) {
+    return updateLocalOrder(id, {
+      review: { rating, comment, at: new Date().toISOString() },
+    });
+  }
+  const data = await api<any>(`/marketplace/orders/${id}/review`, {
+    method: "POST",
+    body: JSON.stringify({ rating, comment: comment || undefined }),
+  });
+  return data?.status ? mapOrder(data) : ((await getOrderTracking(id)) as Order);
+};
+
+/* ---------------- Stripe payments ---------------- */
+
+export interface PaymentIntentResult {
+  clientSecret: string;
+  amount?: number;
+  currency?: string;
+}
+
+/** Throws MarketplaceApiError with status 503 when Stripe isn't configured. */
+export const createOrderPaymentIntent = async (
+  id: string
+): Promise<PaymentIntentResult> => {
+  const data = await api<any>(`/marketplace/orders/${id}/payment-intent`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+  return {
+    clientSecret: data.clientSecret,
+    amount: data.amount,
+    currency: data.currency ?? "bdt",
+  };
+};
+
+export const createTipPaymentIntent = async (
+  id: string,
+  amount: number
+): Promise<PaymentIntentResult> => {
+  const data = await api<any>(`/marketplace/orders/${id}/tip/payment-intent`, {
+    method: "POST",
+    body: JSON.stringify({ amount }),
+  });
+  return {
+    clientSecret: data.clientSecret,
+    amount: data.amount ?? amount,
+    currency: data.currency ?? "bdt",
+  };
+};
+
+export const confirmOrderPayment = async (
+  id: string,
+  input: { paymentIntentId: string; type?: "tip"; amount?: number }
+): Promise<Order> => {
+  const data = await api<any>(`/marketplace/orders/${id}/confirm-payment`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return data?.status ? mapOrder(data) : ((await getOrderTracking(id)) as Order);
+};
+
+/* ---------------- seller ---------------- */
+
+export const getSellerOrders = async (): Promise<{
+  orders: Order[];
+  fromApi: boolean;
+  error?: string;
+}> => {
+  try {
+    const data = await api<any[]>("/marketplace/orders/seller");
+    return { orders: data.map(mapOrder), fromApi: true };
+  } catch (err: any) {
+    // Offline: local orders act as the incoming queue so the dashboard works.
+    return {
+      orders: loadLocalOrders(),
+      fromApi: false,
+      error: err?.message,
+    };
+  }
+};
+
+export const assignRider = async (
+  id: string,
+  rider: { name?: string; phone?: string }
+): Promise<Order> => {
+  if (id.startsWith("local-")) {
+    return updateLocalOrder(id, {
+      rider: {
+        name: rider.name || "Rahim Uddin",
+        phone: rider.phone || "01XXXXXXXXX",
+        rating: 4.9,
+      },
+    });
+  }
+  const data = await api<any>(`/marketplace/orders/${id}/assign-rider`, {
+    method: "PATCH",
+    body: JSON.stringify(rider),
+  });
+  return data?.status ? mapOrder(data) : ((await getOrderTracking(id)) as Order);
+};
+
+export interface AddFoodInput {
+  name: string;
+  price: number;
+  category: string;
+  description?: string;
+  image?: string;
+  prepTimeMins?: number;
+  kitchenName?: string;
+  tags?: string[];
+  stock?: number | null;
+}
+
+export const addFood = async (input: AddFoodInput): Promise<FoodItem> => {
+  try {
+    const data = await api<any>("/marketplace/foods", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return mapFood(data);
+  } catch (err: any) {
+    if (err?.status && err.status < 500 && !isUnreachable(err)) throw err;
+    const food: FoodItem = {
+      id: `local-food-${Date.now()}`,
+      name: input.name,
+      description: input.description ?? "",
+      price: input.price,
+      image: input.image || "🍽️",
+      category: input.category,
+      kitchenName: input.kitchenName || "My Kitchen",
+      rating: 5,
+      ratingCount: 0,
+      prepTimeMins: input.prepTimeMins ?? 20,
+      tags: input.tags ?? [],
+      isAvailable: true,
+      stock: input.stock ?? null,
+    };
+    saveLocalFood(food);
+    return food;
+  }
+};
+
+export const setFoodAvailability = async (
+  id: string,
+  isAvailable: boolean
+): Promise<void> => {
+  if (id.startsWith("local-food-") || id.startsWith("seed-")) {
+    saveAvailability(id, isAvailable);
+    const local = loadLocalFoods().find((f) => f.id === id);
+    if (local) saveLocalFood({ ...local, isAvailable });
+    return;
+  }
+  try {
+    await api<any>(`/marketplace/foods/${id}/availability`, {
+      method: "PATCH",
+      body: JSON.stringify({ isAvailable }),
+    });
+  } catch (err: any) {
+    if (!isUnreachable(err)) throw err;
+    saveAvailability(id, isAvailable);
+  }
 };
