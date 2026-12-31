@@ -4,7 +4,7 @@ import { Accordion, AccordionItem, Avatar, Button, Input } from "@nextui-org/rea
 import { useState } from "react";
 
 const UserComments = ({ opinion }: { opinion: any }) => {
-  const { summary, editComment, deleteComment, currentUser, ensureLoaded } = opinion;
+  const { summary, editComment, deleteComment, currentUser, ensureLoaded, loaded } = opinion;
   const comments = summary.comments ?? [];
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -19,7 +19,9 @@ const UserComments = ({ opinion }: { opinion: any }) => {
       >
         {comments.length === 0 ? (
           <p className="text-sm text-default-500 pb-2">
-            No comments yet — be the first to share your thoughts.
+            {loaded
+              ? "No comments yet — be the first to share your thoughts."
+              : "Loading comments..."}
           </p>
         ) : (
           <div className="flex flex-col gap-3 pb-2 max-h-80 overflow-y-auto">

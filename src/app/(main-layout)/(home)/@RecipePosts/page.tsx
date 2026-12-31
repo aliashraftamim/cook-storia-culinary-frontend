@@ -58,6 +58,16 @@ const RecipePosts = () => {
     fetchRecipes();
   }, [page]);
 
+  // The user session may restore after the feed loads; fetch my votes then.
+  useEffect(() => {
+    if (user?.id && recipes.length > 0) {
+      fetchMyVotes(recipes.map((r: any) => r._id))
+        .then(setMyVotes)
+        .catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, recipes.length]);
+
   const handleSeeMore = () => {
     setPage((prevPage) => prevPage + 1);
   };
