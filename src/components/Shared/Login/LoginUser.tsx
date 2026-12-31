@@ -1,81 +1,82 @@
-/* eslint-disable no-undef */
 "use client";
-
-import { setTimeout } from "timers";
 
 import { Button } from "@nextui-org/button";
 import { Input } from "@nextui-org/input";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
-import { FaUserSecret, FaUserTie } from "react-icons/fa";
-import { IoEyeOff, IoEyeSharp, IoMail } from "react-icons/io5";
-import { MdPassword } from "react-icons/md";
+import { IoEyeOff, IoEyeSharp } from "react-icons/io5";
 import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
 import { loginUser } from "@/src/services/AuthService";
 
-type TLoginFormInputs = {
-  email: string;
-  password: string;
-};
+type TLoginFormInputs = { email: string; password: string };
 
+/** Twitter/X-style sign-in: centered column, pill inputs and buttons. */
 const Login = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [loading, setLoading] = useState(false);
-  const toggleVisibility = () => setIsVisible(!isVisible);
   const router = useRouter();
   const { user } = useUser();
 
-  setTimeout(() => user && router.push("/"), 1000);
+  useEffect(() => {
+    if (user) router.push("/");
+  }, [user, router]);
 
   const {
     handleSubmit,
     register,
-    reset,
     formState: { errors },
   } = useForm<TLoginFormInputs>();
 
-  const loginUserHandler: SubmitHandler<TLoginFormInputs> = async (
-    formData
-  ) => {
+  const loginUserHandler: SubmitHandler<TLoginFormInputs> = async (formData) => {
+    setLoading(true);
     try {
       const res = await loginUser(formData);
-
       if (res.success) {
-        setLoading(true);
-        router.push("/");
         toast.success("Login successful!!");
+        router.push("/");
         window.location.reload();
-        reset();
       } else {
         toast.error(`Login failed: ${res?.message}`);
+        setLoading(false);
       }
-    } catch (error: any) {
+    } catch {
+      toast.error("Login failed, try again");
+      setLoading(false);
     }
   };
 
+  const inputClass =
+    "[&_input]:text-base [&_[data-slot=input-wrapper]]:rounded-md [&_[data-slot=input-wrapper]]:border-default-300 [&_[data-slot=input-wrapper]]:bg-transparent";
+
   return (
-    <div className="flex items-center justify-center lg:p-10 p-5 rounded-2xl dark:bg-black/60 w-full border border-gray-200 shadow-2xl shadow-sky-600/40">
-      <form
-        className="space-y-5 w-full"
-        onSubmit={handleSubmit(loginUserHandler)}
-      >
-        <Image
-          alt="Site logo"
-          className="w-[230] lg:w-[270px] mx-auto"
-          height={100}
-          src="/logo.svg"
-          width={280}
-        />
+    <form
+      className="w-full max-w-[360px] mx-auto px-6 py-10 flex flex-col"
+      onSubmit={handleSubmit(loginUserHandler)}
+    >
+      <Image
+        alt="Forkful"
+        className="w-14 h-14 rounded-2xl mx-auto"
+        height={56}
+        src="/logo.svg"
+        width={56}
+      />
+      <h1 className="text-[31px] font-extrabold text-center mt-6 mb-8">
+        Sign in to Forkful
+      </h1>
+
+      <div className="space-y-4">
         <div>
           <Input
-            aria-label="userEmail"
+            aria-label="Email"
             label="Email"
             type="email"
+            variant="bordered"
+            className={inputClass}
             {...register("email", {
               required: "Email is required",
               pattern: {
@@ -83,119 +84,83 @@ const Login = () => {
                 message: "Enter a valid email address",
               },
             })}
-            className="border-gray-300 rounded-lg focus:border-black focus:ring-2  focus:ring-black"
-            placeholder="you@example.com"
-            startContent={
-              <IoMail className="text-2xl text-gray-600 pointer-events-none flex-shrink-0" />
-            }
           />
           {errors.email && (
             <span className="text-red-500 text-sm">{errors.email.message}</span>
           )}
         </div>
-
         <div>
           <Input
-            aria-label="userPassword"
+            aria-label="Password"
             label="Password"
-            placeholder="Enter your password"
-            {...register("password", {
-              required: "Password is required",
-              minLength: {
-                value: 6,
-                message: "Password must be at least 6 characters long",
-              },
-            })}
-            className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
+            variant="bordered"
+            className={inputClass}
             endContent={
               <button
                 aria-label="toggle password visibility"
                 className="focus:outline-none"
                 type="button"
-                onClick={toggleVisibility}
+                onClick={() => setIsVisible(!isVisible)}
               >
-                {isVisible ? (
-                  <IoEyeOff className="text-2xl text-gray-600 pointer-events-none" />
-                ) : (
-                  <IoEyeSharp className="text-2xl text-gray-600 pointer-events-none" />
-                )}
+                {isVisible ? <IoEyeOff size={22} /> : <IoEyeSharp size={22} />}
               </button>
             }
-            startContent={
-              <MdPassword className="text-2xl text-gray-600 pointer-events-none flex-shrink-0" />
-            }
             type={isVisible ? "text" : "password"}
+            {...register("password", {
+              required: "Password is required",
+              minLength: { value: 6, message: "Password must be at least 6 characters long" },
+            })}
           />
           {errors.password && (
-            <span className="text-red-500 text-sm">
-              {errors.password.message}
-            </span>
+            <span className="text-red-500 text-sm">{errors.password.message}</span>
           )}
         </div>
+      </div>
 
+      <Button
+        className="w-full mt-6 rounded-full bg-foreground text-background font-bold text-[15px] h-11"
+        isLoading={loading}
+        type="submit"
+      >
+        Log in
+      </Button>
+
+      <div className="flex items-center gap-3 my-4 text-default-500 text-sm">
+        <span className="flex-1 border-t border-default-300" /> or{" "}
+        <span className="flex-1 border-t border-default-300" />
+      </div>
+
+      <div className="flex gap-3">
         <Button
-          className="w-full text-white bg-black hover:bg-gray-800 transition-colors duration-300"
-          color="primary"
-          type="submit"
-          variant="shadow"
+          className="flex-1 rounded-full border border-default-300 bg-transparent font-bold h-11"
+          type="button"
+          onClick={() => loginUserHandler({ email: "user@gmail.com", password: "123456" })}
         >
-          Login
+          Demo User
         </Button>
+        <Button
+          className="flex-1 rounded-full border border-default-300 bg-transparent font-bold h-11"
+          type="button"
+          onClick={() => loginUserHandler({ email: "supperadmin@gmail.com", password: "123456" })}
+        >
+          Demo Admin
+        </Button>
+      </div>
 
-        <div className="flex justify-center gap-5">
-          <Button
-            className=" text-white bg-black hover:bg-gray-800 transition-colors duration-300"
-            color="primary"
-            variant="shadow"
-            onClick={() =>
-              loginUserHandler({
-                email: "user@gmail.com",
-                password: "123456",
-              })
-            }
-          >
-            <FaUserTie />
-            Login As User
-          </Button>
-          <Button
-            className=" text-white bg-black hover:bg-gray-800 transition-colors duration-300"
-            color="primary"
-            variant="shadow"
-            onClick={() =>
-              loginUserHandler({
-                email: "supperadmin@gmail.com",
-                password: "123456",
-              })
-            }
-          >
-            <FaUserSecret />
-            Login As Admin
-          </Button>
-        </div>
+      <Link
+        href="/forgot-password"
+        className="mt-4 text-center rounded-full border border-default-300 py-2.5 font-bold text-[15px]"
+      >
+        Forgot password?
+      </Link>
 
-        <div className="flex justify-between items-center">
-          <Link
-            className="text-sm text-blue-600 hover:underline focus:outline-none"
-            href="/forgot-password"
-            type="button"
-          >
-            Forgot Password?
-          </Link>
-        </div>
-
-        <div className="text-center">
-          <span className="text-sm text-gray-500">
-            Don't have an account?&nbsp;
-          </span>
-          <button
-            className="text-sm text-blue-600 hover:underline focus:outline-none"
-            type="button"
-          >
-            <Link href="/register"> Sign Up</Link>
-          </button>
-        </div>
-      </form>
-    </div>
+      <p className="mt-10 text-default-500 text-[15px]">
+        Don&apos;t have an account?{" "}
+        <Link href="/register" className="text-sky-500 hover:underline">
+          Sign up
+        </Link>
+      </p>
+    </form>
   );
 };
 
