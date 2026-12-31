@@ -2,7 +2,7 @@
 
 import { Avatar } from "@nextui-org/avatar";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IoPaperPlane } from "react-icons/io5";
+import { IoChatbubblesOutline, IoPaperPlane } from "react-icons/io5";
 import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
@@ -11,7 +11,13 @@ import { authHeaders } from "@/src/services/authHeaders";
 const API = process.env.NEXT_PUBLIC_BASE_API;
 
 /** Realtime society group chat. Opening it joins you; only members can read/send. */
-export default function GroupChat({ societyId }: { societyId: string }) {
+export default function GroupChat({
+  societyId,
+  memberCount,
+}: {
+  societyId: string;
+  memberCount?: number;
+}) {
   const { user } = useUser();
   const [messages, setMessages] = useState<any[]>([]);
   const [text, setText] = useState("");
@@ -83,30 +89,81 @@ export default function GroupChat({ societyId }: { societyId: string }) {
     }
   };
 
-  if (!user) return <p className="p-4 text-default-500">Log in to join the group chat.</p>;
+  if (!user) {
+    return (
+      <div className="rounded-2xl border border-default-200 bg-content1 px-6 py-12 text-center shadow-sm">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sky-500/15 text-sky-500">
+          <IoChatbubblesOutline size={26} />
+        </span>
+        <p className="mt-4 font-extrabold">Group chat</p>
+        <p className="mt-1 text-sm text-default-500">
+          Log in to join the group chat.
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col h-[65vh] border border-default-200 rounded-2xl overflow-hidden">
-      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
-        {!joined && <p className="text-default-500 text-sm">Joining group...</p>}
-        {joined && messages.length === 0 && (
-          <p className="text-default-500 text-sm text-center pt-8">
-            No messages yet. Say hello to the group 👋
+    <div className="flex h-[65vh] flex-col overflow-hidden rounded-2xl border border-default-200 bg-content1 shadow-sm">
+      {/* Header strip */}
+      <div className="flex items-center gap-2.5 border-b border-default-100 px-4 py-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-sky-500">
+          <IoChatbubblesOutline size={18} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-bold leading-tight">Group chat</p>
+          <p className="truncate text-xs text-default-500">
+            {memberCount !== undefined
+              ? `${memberCount} member${memberCount === 1 ? "" : "s"} · Only members can read and send`
+              : "Only members can read and send"}
           </p>
+        </div>
+      </div>
+
+      <div className="flex-1 space-y-3 overflow-y-auto bg-default-50/60 px-4 py-3">
+        {!joined && (
+          <p className="animate-pulse pt-8 text-center text-sm text-default-500">
+            Joining group...
+          </p>
+        )}
+        {joined && messages.length === 0 && (
+          <div className="pt-10 text-center">
+            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sky-500/15 text-sky-500">
+              <IoChatbubblesOutline size={26} />
+            </span>
+            <p className="mt-4 font-extrabold">No messages yet</p>
+            <p className="mt-1 text-sm text-default-500">
+              Say hello to the group 👋
+            </p>
+          </div>
         )}
         {messages.map((m) => {
           const mine = String(m.userId?._id) === String(user.id);
           return (
             <div key={m._id} className={`flex gap-2 ${mine ? "flex-row-reverse" : ""}`}>
-              {!mine && <Avatar size="sm" src={m.userId?.profilePicture} name={m.userId?.username} className="shrink-0" />}
+              {!mine && (
+                <Avatar
+                  className="h-8 w-8 shrink-0"
+                  name={m.userId?.username}
+                  src={m.userId?.profilePicture}
+                />
+              )}
               <div className={`max-w-[75%] ${mine ? "text-right" : ""}`}>
-                {!mine && <p className="text-xs font-bold mb-0.5">{m.userId?.username}</p>}
-                <div className={`inline-block rounded-2xl px-3.5 py-2 text-[15px] text-left break-words ${
-                  mine ? "bg-sky-500 text-white rounded-br-md" : "bg-default-100 rounded-bl-md"
-                }`}>
+                {!mine && (
+                  <p className="mb-0.5 text-xs font-bold capitalize text-default-600">
+                    {m.userId?.username}
+                  </p>
+                )}
+                <div
+                  className={`inline-block break-words rounded-2xl px-3.5 py-2 text-left text-[15px] leading-snug ${
+                    mine
+                      ? "rounded-br-md bg-sky-500 text-white"
+                      : "rounded-bl-md border border-default-100 bg-content1 shadow-sm"
+                  }`}
+                >
                   {m.text}
                 </div>
-                <p className="text-[11px] text-default-400 mt-0.5">
+                <p className="mt-0.5 text-[11px] text-default-400">
                   {new Date(m.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>
@@ -115,19 +172,23 @@ export default function GroupChat({ societyId }: { societyId: string }) {
         })}
         <div ref={bottomRef} />
       </div>
-      <form onSubmit={send} className="flex items-center gap-2 border-t border-default-200 px-3 py-2.5">
+
+      <form
+        className="flex items-center gap-2 border-t border-default-100 bg-content1 px-3 py-2.5"
+        onSubmit={send}
+      >
         <input
+          className="min-w-0 flex-1 rounded-full bg-default-100 px-4 py-2.5 text-[15px] outline-none transition placeholder:text-default-500 focus:ring-2 focus:ring-sky-500"
+          maxLength={1000}
+          placeholder="Message the group..."
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Message the group..."
-          maxLength={1000}
-          className="flex-1 rounded-full bg-default-100 px-4 py-2.5 outline-none focus:ring-2 ring-sky-500 text-[15px]"
         />
         <button
-          type="submit"
-          disabled={!text.trim()}
           aria-label="Send"
-          className="w-10 h-10 rounded-full bg-sky-500 disabled:opacity-40 text-white flex items-center justify-center transition active:scale-90"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white transition hover:bg-sky-600 active:scale-90 disabled:opacity-40"
+          disabled={!text.trim()}
+          type="submit"
         >
           <IoPaperPlane size={18} />
         </button>
