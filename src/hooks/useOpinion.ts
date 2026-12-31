@@ -66,12 +66,21 @@ export function useOpinion(
       fetchComments(postId),
     ])
       .then(([s, c]) =>
-        setSummary((prev) => ({
-          ...s,
-          comments: c?.comments ?? [],
-          commentsCount: c?.total ?? s.commentsCount,
-          myVote: prev.myVote !== 0 ? prev.myVote : s.myVote,
-        }))
+        setSummary((prev) => {
+          const server = c?.comments ?? [];
+          const pending = prev.comments.filter(
+            (x) => String(x._id).startsWith("temp-") && !server.some((y: any) => y.text === x.text)
+          );
+          return {
+            ...prev,
+            ...s,
+            comments: [...pending, ...server],
+            commentsCount: Math.max(c?.total ?? 0, prev.commentsCount, server.length + pending.length),
+            myVote: prev.myVote !== 0 ? prev.myVote : s.myVote,
+            reposted: prev.reposted,
+            repostsCount: Math.max(prev.repostsCount ?? 0, s.repostsCount ?? 0),
+          };
+        })
       )
       .catch(() => {})
       .finally(() => setLoaded(true));
