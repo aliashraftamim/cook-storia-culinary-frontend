@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import {
@@ -150,14 +151,23 @@ const CreateRecipe = () => {
   ];
 
   return (
-    <div className="w-full h-[90vh] overflow-y-scroll my-auto">
+    <div className="w-full">
       <form
-        className="border border-gray-200 shadow-2xl shadow-sky-600/40 rounded-lg lg:p-12 p-5 space-y-8"
+        className="space-y-6 pb-24 lg:pb-8"
         onSubmit={handleSubmit(onSubmit)}
       >
-        <h2 className="text-3xl font-bold text-center text-default-800">
-          Add your recipe
-        </h2>
+        <div className="sticky top-0 z-30 flex items-center gap-4 px-4 py-3 bg-background/80 backdrop-blur-md border-b border-default-200">
+          <Link href="/" aria-label="Close" className="p-1.5 -ml-1.5 rounded-full hover:bg-default-100 text-xl leading-none">✕</Link>
+          <h2 className="text-lg font-extrabold">Create recipe</h2>
+          <button
+            type="submit"
+            disabled={updateLoading}
+            className="ml-auto rounded-full bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white font-bold px-5 py-1.5 text-[15px] transition active:scale-95"
+          >
+            {updateLoading ? "Posting..." : "Post"}
+          </button>
+        </div>
+        <div className="px-4 space-y-6">
 
         {/* Part 1: Recipe Details */}
         <fieldset className="flex flex-wrap gap-5">
@@ -526,6 +536,7 @@ const CreateRecipe = () => {
           >
             Submit Recipe
           </Button>
+        </div>
         </div>
       </form>
     </div>
