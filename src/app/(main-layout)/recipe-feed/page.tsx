@@ -1,137 +1,135 @@
 "use client";
 
-import { Button } from "@nextui-org/button";
-import { Input } from "@nextui-org/input";
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { IoOptionsOutline, IoSearchOutline } from "react-icons/io5";
 
-import { SearchIcon } from "@/src/components/icons";
-import CommonHero from "@/src/components/Shared/CommonHero/CommonHero";
 import CardSkeleton from "@/src/components/Shared/Loader/CardSkeleton";
 import nexiosInstance from "@/src/config/nexios.instance";
 
 import PostCard from "../_components/PostCard/PostCard";
 
-import RecipeFilter from "./_components/RecipeFilter";
+const CUISINES = ["All", "Bangladeshi", "Italian", "American", "Chinese", "Indian", "Mexican", "Thai"];
 
 const RecipeFeed = () => {
-  const [hasMore, setHasMore] = useState(true);
-  const [querySearchFilter, setQuerySearchFilter] = useState("");
-  const [recipeData, setRecipeData] = useState([]);
-  const [loading, setLoading] = useState(false);
-
-  const {
-    handleSubmit: handleSearchSubmit,
-    control: searchControl,
-    reset: searchReset,
-  } = useForm({
-    defaultValues: {
-      search: "",
-    },
-  });
-  const {
-    handleSubmit: handleFilterSubmit,
-    control: filterControl,
-    reset: resetFilter,
-  } = useForm({
-    defaultValues: {
-      cookingTime: null,
-      category: "",
-      cuisine: "",
-      ingredients: "",
-      tags: "",
-    },
-  });
-
-  const onSearchSubmit = (data: Record<string, any>) => {
-    const queryString = `searchTerm=${encodeURIComponent(data.search)}`;
-
-    setQuerySearchFilter(queryString);
-  };
-  const handleClear = () => {
-    resetFilter();
-    searchReset();
-    setQuerySearchFilter("");
-  };
-  const fetchRecipes = async () => {
-    setLoading(true);
-    try {
-      const { data }: any = await nexiosInstance.get(
-        `/recipe?isDeleted=false&status=publish&${querySearchFilter}`
-      );
-
-      if (data.success) {
-        setRecipeData(data?.data);
-      }
-      if (data.data.length === 0) {
-        setHasMore(false);
-      }
-    } catch (error) {
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [recipes, setRecipes] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [cuisine, setCuisine] = useState("All");
+  const [showFilters, setShowFilters] = useState(false);
+  const [maxTime, setMaxTime] = useState("");
+  const [sort, setSort] = useState("new");
 
   useEffect(() => {
-    fetchRecipes();
-  }, [querySearchFilter]);
-
-  if (!recipeData) {
-    return <CardSkeleton count={4} />;
-  }
+    const t = setTimeout(async () => {
+      setLoading(true);
+      try {
+        const params = new URLSearchParams({ isDeleted: "false", status: "publish" });
+        if (search.trim()) params.set("searchTerm", search.trim());
+        if (cuisine !== "All") params.set("cuisineType", cuisine);
+        const { data }: any = await nexiosInstance.get(`/recipe?${params}`);
+        let list = data?.data ?? [];
+        if (maxTime) list = list.filter((r: any) => (r.cookingTime ?? 999) <= Number(maxTime));
+        if (sort === "liked") list = [...list].sort((a, b) => (b.upVote ?? 0) - (a.upVote ?? 0));
+        if (sort === "rated") list = [...list].sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0));
+        setRecipes(list);
+      } catch {
+        setRecipes([]);
+      } finally {
+        setLoading(false);
+      }
+    }, 350);
+    return () => clearTimeout(t);
+  }, [search, cuisine, maxTime, sort]);
 
   return (
-    <div className="">
-      <CommonHero title="Recipe Feed" />
-
-      <div className="lg:px-0 px-5">
-        <div className="py-5 flex justify-between flex-wrap gap-5 ">
-          <form onSubmit={handleSearchSubmit(onSearchSubmit)}>
-            <div className="w-52 ">
-              <Controller
-                control={searchControl}
-                name="search"
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    isClearable
-                    className=" "
-                    placeholder="Type to search..."
-                    radius="lg"
-                    startContent={
-                      <Button
-                        isIconOnly
-                        className="relative -left-3"
-                        type="submit"
-                      >
-                        <SearchIcon className="text-black/50 ml-0  dark:text-white/90 text-slate-400 pointer-events-none flex-shrink-0 " />
-                      </Button>
-                    }
-                  />
-                )}
-              />
-            </div>
-          </form>
-          <div className="flex gap-2">
-            <RecipeFilter
-              filterControl={filterControl}
-              handleFilterSubmit={handleFilterSubmit}
-              setQuerySearchFilter={setQuerySearchFilter}
+    <div className="min-h-screen pb-24 lg:pb-8">
+      <div className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-default-200 px-4 pt-3 pb-2">
+        <div className="flex items-center gap-2">
+          <label className="flex-1 flex items-center gap-2 rounded-full bg-default-100 px-4 py-2.5 focus-within:ring-2 ring-sky-500">
+            <IoSearchOutline className="text-default-500 shrink-0" size={19} />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search recipes, chefs, ingredients..."
+              className="flex-1 bg-transparent outline-none text-[15px] placeholder:text-default-500"
             />
-            <Button className="bg-red-500" onClick={() => handleClear()}>
-              Clear
-            </Button>
-          </div>
+            {search && (
+              <button onClick={() => setSearch("")} aria-label="Clear search" className="text-default-500">✕</button>
+            )}
+          </label>
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            aria-label="Filters"
+            className={`w-10 h-10 rounded-full flex items-center justify-center transition ${showFilters ? "bg-sky-500 text-white" : "bg-default-100"}`}
+          >
+            <IoOptionsOutline size={20} />
+          </button>
         </div>
 
-        <div className="flex lg:flex-row flex-col-reverse gap-5 mt-5">
-          <div>
-            {recipeData?.map((recipe: any, i) => (
-              <PostCard key={recipe._id + i} recipe={recipe} />
+        <div className="flex gap-2 mt-3 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {CUISINES.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCuisine(c)}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold transition ${
+                cuisine === c ? "bg-foreground text-background" : "bg-default-100 hover:bg-default-200"
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        {showFilters && (
+          <div className="flex flex-wrap gap-2 mt-2 pb-2">
+            <label className="flex items-center gap-2 rounded-full bg-default-100 px-3 py-1.5 text-sm">
+              Max cook time
+              <input
+                type="number"
+                value={maxTime}
+                onChange={(e) => setMaxTime(e.target.value)}
+                placeholder="min"
+                className="w-16 bg-transparent outline-none font-semibold"
+              />
+            </label>
+            {[
+              ["new", "Newest"],
+              ["liked", "Most liked"],
+              ["rated", "Top rated"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                onClick={() => setSort(value)}
+                className={`rounded-full px-3 py-1.5 text-sm font-semibold ${sort === value ? "bg-sky-500 text-white" : "bg-default-100"}`}
+              >
+                {label}
+              </button>
             ))}
           </div>
-        </div>
+        )}
       </div>
+
+      {loading ? (
+        <CardSkeleton count={2} />
+      ) : recipes.length === 0 ? (
+        <div className="text-center px-8 pt-16">
+          <p className="text-4xl">🍽️</p>
+          <h2 className="text-xl font-extrabold mt-3">No recipes found</h2>
+          <p className="text-default-500 mt-1">Try a different search or cuisine.</p>
+          <button
+            onClick={() => { setSearch(""); setCuisine("All"); setMaxTime(""); }}
+            className="mt-4 rounded-full bg-sky-500 text-white font-bold px-5 py-2"
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col lg:gap-4 lg:pt-4">
+          {recipes.map((recipe: any) => (
+            <PostCard key={recipe._id} recipe={recipe} />
+          ))}
+        </div>
+      )}
     </div>
   );
 };
