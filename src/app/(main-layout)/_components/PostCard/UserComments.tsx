@@ -99,7 +99,7 @@ const UserComments = ({ opinion }: { opinion: any }) => {
                     <button className="hover:underline" onClick={() => { setEditingId(comment._id); setDraft(comment.text); }}>
                       Edit
                     </button>
-                    <button className="text-danger hover:underline" onClick={() => deleteComment(comment._id)}>
+                    <button className="text-danger hover:underline" onClick={() => { if (window.confirm("Delete this comment? This cannot be undone.")) deleteComment(comment._id); }}>
                       Delete
                     </button>
                   </>

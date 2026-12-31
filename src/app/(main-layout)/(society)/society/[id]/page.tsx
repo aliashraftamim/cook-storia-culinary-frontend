@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FaCrown } from "react-icons/fa";
+import GroupChat from "../_components/_singleSociety/GroupChat";
 import CreateSocietyPost from "../_components/_singleSociety/CreateSocietyPost";
 import SocietyHeader from "../_components/_singleSociety/SocietyHeader";
 import SocietyMembers from "../_components/_singleSociety/SocietyMembers";
@@ -25,6 +26,11 @@ export default function GroupPage({ params }: any) {
     (member) => member?.userId?._id === user?.id
   );
   let tabs = [
+    {
+      id: "chat",
+      label: "Group Chat",
+      content: <GroupChat societyId={params?.id} />,
+    },
     {
       id: "posts",
       label: "Post",

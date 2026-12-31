@@ -145,6 +145,7 @@ export default function AdminManageRecipe() {
   }, []);
 
   const handleDelete = useCallback((recipeId: string) => {
+    if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return;
     nexiosInstance.put(`/recipe/status/${recipeId}?isDeleted=true`, {});
 
     setLoading(true);

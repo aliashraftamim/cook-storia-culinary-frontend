@@ -146,6 +146,7 @@ export default function AdminManageUserAccounts() {
   }, []);
 
   const handleDelete = useCallback(async (userId: string) => {
+    if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return;
     nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: true }, { headers: await authHeaders() });
 
     setLoading(true);

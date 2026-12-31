@@ -166,6 +166,7 @@ export default function ManageSociety() {
   }, []);
 
   const handleDelete = useCallback(async (societyId: string) => {
+    if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return;
     await nexiosInstance.put(`/society/update/${societyId}`, {
       isDeleted: true,
     });
