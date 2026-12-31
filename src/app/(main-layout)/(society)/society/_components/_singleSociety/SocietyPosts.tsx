@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { getSocietyPost } from "@/src/services/SocietyPostService";
 
 import SocietyComment from "../_societyComments/SocietyComment";
+import PollBlock, { SharePostButton } from "./PollBlock";
 import SocietyUpvoteDownvote from "../_societyComments/SocietyUpvoteDownvote";
 
 export default function SocietyPost({ societyId }: { societyId: string }) {
@@ -82,8 +83,12 @@ export default function SocietyPost({ societyId }: { societyId: string }) {
                 </div>
               )}
 
-              {/* Like Dislike */}
-              <SocietyUpvoteDownvote post={post} />
+              <PollBlock post={post} />
+              {/* Like Dislike + Share */}
+              <div className="flex items-center gap-2 mt-3">
+                <SocietyUpvoteDownvote post={post} />
+                <SharePostButton post={post} />
+              </div>
               {/* Comments */}
               <SocietyComment post={post} />
             </div>

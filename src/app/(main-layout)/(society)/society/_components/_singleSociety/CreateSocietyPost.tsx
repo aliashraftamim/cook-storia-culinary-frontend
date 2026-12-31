@@ -20,6 +20,8 @@ export default function CreateSocietyPost({
   const [image, setImage] = useState<File | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [showPoll, setShowPoll] = useState(false);
+  const [pollOptions, setPollOptions] = useState(["", ""]);
 
   const handleContentChange = (value: string) => {
     setPostContent(value);
@@ -49,10 +51,12 @@ export default function CreateSocietyPost({
     setIsLoading(true);
     const formData = new FormData();
 
+    const cleanPoll = pollOptions.map((o) => o.trim()).filter(Boolean);
     const postData = {
       societyId,
       userId: currentSocietyMember?._id,
       content: postContent,
+      ...(showPoll && cleanPoll.length >= 2 ? { pollOptions: cleanPoll } : {}),
     };
 
     formData.append("data", JSON.stringify(postData));
@@ -117,7 +121,32 @@ export default function CreateSocietyPost({
         value={postContent}
         onChange={handleContentChange}
       />
+      {showPoll && (
+        <div className="mt-3 space-y-2">
+          {pollOptions.map((opt, i) => (
+            <input
+              key={i}
+              value={opt}
+              onChange={(e) => setPollOptions(pollOptions.map((o, j) => (j === i ? e.target.value : o)))}
+              placeholder={`Choice ${i + 1}`}
+              className="w-full rounded-full border border-default-300 bg-transparent px-4 py-2 outline-none focus:border-sky-500"
+            />
+          ))}
+          {pollOptions.length < 4 && (
+            <button type="button" onClick={() => setPollOptions([...pollOptions, ""])} className="text-sky-500 text-sm font-semibold">
+              + Add choice
+            </button>
+          )}
+        </div>
+      )}
       <div className="flex justify-between items-center mt-4 gap-4">
+        <button
+          type="button"
+          onClick={() => setShowPoll(!showPoll)}
+          className={`rounded-full px-3 py-1.5 text-sm font-semibold ${showPoll ? "bg-sky-500 text-white" : "bg-default-100"}`}
+        >
+          📊 Poll
+        </button>
         <div className="parent-div size-10 flex items-center justify-center transition-transform duration-300 hover:scale-110 relative">
           <div className="absolute flex flex-col items-center">
             <Image
