@@ -32,6 +32,8 @@ export function StoryCarousel() {
     };
 
     fetchStoriesData();
+    const t = setTimeout(() => setLoading(false), 4000);
+    return () => clearTimeout(t);
   }, [refacing]);
 
   const storyData = storiesData.map((item) => ({

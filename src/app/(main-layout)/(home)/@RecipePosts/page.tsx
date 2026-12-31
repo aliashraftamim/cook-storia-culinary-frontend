@@ -75,7 +75,7 @@ const RecipePosts = () => {
 
   if (!recipes) {
     <div className="text-center mt-3">
-      <CardSkeleton count={4} />
+      <CardSkeleton count={2} />
     </div>;
   }
 
@@ -84,7 +84,7 @@ const RecipePosts = () => {
       <Composer />
       {isLoading && page === 1 ? (
         <div>
-          <CardSkeleton count={4} />
+          <CardSkeleton count={2} />
         </div>
       ) : (
         <div className="flex flex-col w-full lg:gap-4">
@@ -105,7 +105,7 @@ const RecipePosts = () => {
       {/* Loading Indicator */}
       {isLoading && page > 1 && (
         <div className="text-center mt-3">
-          <CardSkeleton count={4} />
+          <CardSkeleton count={2} />
         </div>
       )}
     </div>
