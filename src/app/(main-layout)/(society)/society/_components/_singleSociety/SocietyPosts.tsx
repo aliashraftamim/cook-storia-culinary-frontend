@@ -1,16 +1,10 @@
 "use client";
 
-import { Avatar } from "@nextui-org/avatar";
-import moment from "moment";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { IoChatbubblesOutline, IoSparkles } from "react-icons/io5";
+import { IoChatbubblesOutline } from "react-icons/io5";
 
+import SocietyPostCard from "@/src/components/newsfeed/SocietyPostCard";
 import { getSocietyPost } from "@/src/services/SocietyPostService";
-
-import SocietyComment from "../_societyComments/SocietyComment";
-import SocietyUpvoteDownvote from "../_societyComments/SocietyUpvoteDownvote";
-import PollBlock, { SharePostButton } from "./PollBlock";
 
 function PostSkeleton() {
   return (
@@ -94,78 +88,9 @@ export default function SocietyPost({ societyId }: { societyId: string }) {
 
   return (
     <div className="space-y-4">
-      {posts.map((post) => {
-        const author = post?.userId?.userId;
-
-        return (
-          <article
-            key={post._id}
-            className="rounded-2xl border border-default-200 bg-content1 p-4 shadow-sm"
-          >
-            {/* Author */}
-            <header className="flex items-center gap-3">
-              <Link className="shrink-0" href={`/user/${author?._id}`}>
-                <Avatar
-                  className="h-10 w-10"
-                  name={author?.username}
-                  src={author?.profilePicture}
-                />
-              </Link>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    className="truncate text-[15px] font-bold capitalize leading-tight hover:underline"
-                    href={`/user/${author?._id}`}
-                  >
-                    {author?.username}
-                  </Link>
-                  {author?.isPremium && (
-                    <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                      <IoSparkles size={10} />
-                      Pro
-                    </span>
-                  )}
-                </div>
-                {post?.createdAt && (
-                  <p className="text-xs text-default-500">
-                    {moment(post.createdAt).fromNow()}
-                  </p>
-                )}
-              </div>
-            </header>
-
-            {/* Body (Quill HTML). No typography plugin in this project, so
-                the prose-sm look is spelled out with child selectors. */}
-            {post.content && (
-              <div
-                dangerouslySetInnerHTML={{ __html: post.content }}
-                className="mt-3 max-w-none break-words text-[15px] leading-relaxed [&_a]:font-semibold [&_a]:text-sky-500 [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-default-300 [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-default-600 [&_h1]:my-2 [&_h1]:text-xl [&_h1]:font-extrabold [&_h2]:my-2 [&_h2]:text-lg [&_h2]:font-bold [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_p:first-child]:mt-0 [&_p:last-child]:mb-0 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
-              />
-            )}
-
-            {post.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                alt="Post image"
-                className="mt-3 max-h-[420px] w-full rounded-xl border border-default-100 object-cover"
-                loading="lazy"
-                src={post.imageUrl}
-              />
-            )}
-
-            <PollBlock post={post} />
-
-            {/* Actions: appreciate / dislike / share (comment count lives
-                in the comments header below — posts carry no count field) */}
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-default-100 pt-3">
-              <SocietyUpvoteDownvote post={post} />
-              <SharePostButton post={post} />
-            </div>
-
-            <SocietyComment post={post} />
-          </article>
-        );
-      })}
+      {posts.map((post) => (
+        <SocietyPostCard key={post._id} post={post} />
+      ))}
     </div>
   );
 }
