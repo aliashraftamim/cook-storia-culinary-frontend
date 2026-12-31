@@ -18,6 +18,7 @@ const PostCard = ({ recipe, myVote = 0 }: any) => {
       downVotes: recipe?.downVote ?? 0,
       averageRating: recipe?.averageRating ?? 0,
       ratingsCount: recipe?.ratingsCount ?? 0,
+      commentsCount: recipe?.commentsCount ?? 0,
       myVote,
     },
   });
