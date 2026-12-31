@@ -3,7 +3,7 @@
 import { Avatar } from "@nextui-org/avatar";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { IoCalendarOutline, IoCheckmarkCircle } from "react-icons/io5";
+import { IoCalendarOutline, IoCheckmarkCircle, IoSettingsOutline } from "react-icons/io5";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
@@ -134,12 +134,21 @@ const ProfileHeader = ({ userId }: userId) => {
             src={`${user?.photo || singleUser?.profilePicture || ""}`}
             name={displayName}
           />
-          <Link
-            href="/user/update-user-info"
-            className="mb-2 rounded-full border border-default-300 px-4 py-1.5 font-bold text-sm hover:bg-default-100 transition"
-          >
-            Edit profile
-          </Link>
+          <div className="mb-2 flex items-center gap-2">
+            <Link
+              href="/user/settings"
+              aria-label="Settings"
+              className="w-9 h-9 rounded-full border border-default-300 flex items-center justify-center hover:bg-default-100 transition"
+            >
+              <IoSettingsOutline size={19} />
+            </Link>
+            <Link
+              href="/user/update-user-info"
+              className="rounded-full border border-default-300 px-4 py-1.5 font-bold text-sm hover:bg-default-100 transition"
+            >
+              Edit profile
+            </Link>
+          </div>
         </div>
 
         <h1 className="mt-2 text-xl font-extrabold flex items-center gap-1.5">
@@ -172,6 +181,19 @@ const ProfileHeader = ({ userId }: userId) => {
             <FollowersModal allFollowers={allFollowers} />
           </span>
         </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 px-4 mt-4">
+        {[
+          [totalRecipes, "Recipes"],
+          [myFollowers, "Followers"],
+          [myFollows, "Following"],
+        ].map(([value, label]) => (
+          <div key={label as string} className="rounded-2xl bg-default-100 py-3 text-center">
+            <p className="font-extrabold text-lg leading-tight">{value}</p>
+            <p className="text-xs text-default-500">{label}</p>
+          </div>
+        ))}
       </div>
 
       {/* Tabs */}
