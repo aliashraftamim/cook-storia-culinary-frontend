@@ -8,9 +8,15 @@ import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
 import { useUser } from "@/src/context/user.provider";
+import {
+  FOLLOW_CHANGED_EVENT,
+  FollowChangedDetail,
+  getFollowers,
+} from "@/src/services/socialFollow";
 import { IUser } from "@/src/types/user";
 
 import FollowersModal from "./Followers";
+import FollowingModal from "./Follows";
 
 type userId =
   | {
@@ -19,100 +25,104 @@ type userId =
   | any;
 const ProfileHeader = ({ userId }: userId) => {
   const { user: currentUser } = useUser();
-  let user = userId || currentUser;
+  let user = userId?.id ? userId : currentUser;
+  const profileId: string | undefined = userId?.id || currentUser?.id;
+  const isOwnProfile = Boolean(
+    currentUser?.id && profileId === currentUser.id
+  );
 
   const [totalRecipes, setTotalRecipes] = useState<number>(0);
-  const [myFollows, setMyFollows] = useState<number>(0);
-  const [myFollowers, setMyFollower] = useState<number>(0);
-  const [allFollows, setAllFollows] = useState<any>(null);
-  const [allFollowers, setSetAllFollowers] = useState<any>(null);
+  const [followingCount, setFollowingCount] = useState<number>(0);
+  const [followersCount, setFollowersCount] = useState<number>(0);
   const [singleUser, setSingleUser] = useState<IUser | any>({});
+  const [isFollowersOpen, setIsFollowersOpen] = useState(false);
+  const [isFollowingOpen, setIsFollowingOpen] = useState(false);
 
   useEffect(() => {
+    if (!profileId) return;
+
+    let cancelled = false;
+
     const fetchUserData = async () => {
-      try {
-        // Fetch single user data
-        const { data: singleUser }: any = await nexiosInstance.get(
-          `/auth/user/${userId.id}`
-        );
+      // Fetch single user data (other chefs' profiles)
+      if (userId?.id) {
+        try {
+          const { data: singleUserData }: any = await nexiosInstance.get(
+            `/auth/user/${userId.id}`
+          );
 
-        if (singleUser?.success) {
-          setSingleUser(singleUser.data);
+          if (!cancelled && singleUserData?.success) {
+            setSingleUser(singleUserData.data);
+          }
+        } catch {
+          // Header still renders from what we have.
         }
-        // Fetching user recipes
+      }
+
+      // Fetching user recipes
+      try {
         const { data: recipeData }: any = await nexiosInstance.get(
-          `/recipe?user=${user?.id}`
+          `/recipe?user=${profileId}`
         );
 
-        if (recipeData?.success) {
+        if (!cancelled && recipeData?.success) {
           setTotalRecipes(recipeData?.data?.length || 0);
         }
+      } catch {
+        // Keep the previous count.
+      }
 
-        // Fetching followers count
-        const { data: followersData }: any = await nexiosInstance.get(
-          `/social/follow/${user?.id}`
-        );
+      // Live followers/following counts from the API
+      try {
+        const counts = await getFollowers(profileId);
 
-        const { data: followersDataForFollow }: any = await nexiosInstance.get(
-          `/social/follow`
-        );
-
-        if (followersData?.success) {
-          setSetAllFollowers(followersData);
-          setMyFollower(followersData?.data?.followers?.length || 0);
-          let totalFollows = 0;
-
-          // Check if data exists and is an array
-          if (
-            followersDataForFollow?.data &&
-            Array.isArray(followersDataForFollow.data)
-          ) {
-            followersDataForFollow?.data?.forEach((followersObject: any) => {
-              if (Array.isArray(followersObject.followers)) {
-                const currentUserFollows = followersObject.followers.filter(
-                  (item: any) => item._id === user?.id
-                );
-
-                totalFollows += currentUserFollows.length;
-              }
-            });
-
-            let totalFollowsArray: any[] = [];
-
-            followersDataForFollow?.data?.map((followersObject: any) => {
-              if (Array.isArray(followersObject.followers)) {
-                const currentUserFollows = followersObject.followers.filter(
-                  (item: any) => item._id === user?.id && followersObject
-                );
-
-                totalFollowsArray = [
-                  // ...totalFollowsArray,
-                  ...currentUserFollows,
-                ]; // Spread and add to the total array
-              }
-            });
-
-            setAllFollows(totalFollowsArray);
-          }
-
-          setMyFollows(totalFollows);
-        } else {
-          setMyFollower(0);
+        if (!cancelled) {
+          setFollowersCount(
+            counts.followersCount ?? counts.followers?.length ?? 0
+          );
+          setFollowingCount(counts.followingCount ?? 0);
         }
-
-        // setLoading(false);
-      } catch (error: any) {
-        toast.error("Error fetching data:", error);
-        // setLoading(false);
+      } catch {
+        if (!cancelled) {
+          toast.error("Could not load follower counts");
+        }
       }
     };
 
-    if (user) {
-      fetchUserData();
-    }
-  }, [user]);
+    fetchUserData();
 
-  const displayName = user?.name || singleUser?.username || "Forkful Chef";
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId]);
+
+  // Keep counts live when a follow/unfollow happens anywhere on the page
+  // (list modals, suggestions, side menu). Cards emit optimistically and
+  // emit the inverse on rollback, so counts stay correct either way.
+  useEffect(() => {
+    const onFollowChanged = (event: Event) => {
+      const { targetId, isFollowing } = (
+        event as CustomEvent<FollowChangedDetail>
+      ).detail;
+      const delta = isFollowing ? 1 : -1;
+
+      if (isOwnProfile) {
+        setFollowingCount((count) => Math.max(0, count + delta));
+      }
+      if (targetId === profileId) {
+        setFollowersCount((count) => Math.max(0, count + delta));
+      }
+    };
+
+    window.addEventListener(FOLLOW_CHANGED_EVENT, onFollowChanged);
+
+    return () =>
+      window.removeEventListener(FOLLOW_CHANGED_EVENT, onFollowChanged);
+  }, [isOwnProfile, profileId]);
+
+  const displayName =
+    singleUser?.username || user?.name || currentUser?.name || "Forkful Chef";
   const handle = "@" + displayName.replace(/\s+/g, "").toLowerCase();
 
   return (
@@ -131,7 +141,7 @@ const ProfileHeader = ({ userId }: userId) => {
           <Avatar
             isBordered
             className="w-24 h-24 sm:w-32 sm:h-32 ring-4 ring-background"
-            src={`${user?.photo || singleUser?.profilePicture || ""}`}
+            src={`${singleUser?.profilePicture || user?.photo || ""}`}
             name={displayName}
           />
           <div className="mb-2 flex items-center gap-2">
@@ -161,40 +171,74 @@ const ProfileHeader = ({ userId }: userId) => {
         </h1>
         <p className="text-default-500 text-[15px]">{handle}</p>
         <p className="mt-2.5 text-[15px]">
-          Turning ingredients into culinary art 🍴
+          {singleUser?.bio || "Turning ingredients into culinary art 🍴"}
           {user?.isPremium ? " · Premium chef" : ""}
         </p>
         <p className="mt-2 text-default-500 text-sm flex items-center gap-1.5">
           <IoCalendarOutline /> Joined Forkful
         </p>
 
-        <div className="flex gap-5 mt-3 text-[15px]">
+        <div className="flex flex-wrap gap-x-5 gap-y-1 mt-3 text-[15px]">
           <span>
             <strong className="font-extrabold">{totalRecipes}</strong>{" "}
             <span className="text-default-500">Recipes</span>
           </span>
-          <span>
-            <strong className="font-extrabold">{myFollows}</strong>{" "}
+          <button
+            className="hover:underline"
+            type="button"
+            onClick={() => setIsFollowingOpen(true)}
+          >
+            <strong className="font-extrabold">{followingCount}</strong>{" "}
             <span className="text-default-500">Following</span>
-          </span>
-          <span>
-            <FollowersModal allFollowers={allFollowers} />
-          </span>
+          </button>
+          <button
+            className="hover:underline"
+            type="button"
+            onClick={() => setIsFollowersOpen(true)}
+          >
+            <strong className="font-extrabold">{followersCount}</strong>{" "}
+            <span className="text-default-500">Followers</span>
+          </button>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-2 px-4 mt-4">
-        {[
-          [totalRecipes, "Recipes"],
-          [myFollowers, "Followers"],
-          [myFollows, "Following"],
-        ].map(([value, label]) => (
-          <div key={label as string} className="rounded-2xl bg-default-100 py-3 text-center">
-            <p className="font-extrabold text-lg leading-tight">{value}</p>
-            <p className="text-xs text-default-500">{label}</p>
-          </div>
-        ))}
+        <div className="rounded-2xl bg-default-100 py-3 text-center">
+          <p className="font-extrabold text-lg leading-tight">{totalRecipes}</p>
+          <p className="text-xs text-default-500">Recipes</p>
+        </div>
+        <button
+          className="rounded-2xl bg-default-100 py-3 text-center transition hover:bg-default-200"
+          type="button"
+          onClick={() => setIsFollowersOpen(true)}
+        >
+          <p className="font-extrabold text-lg leading-tight">
+            {followersCount}
+          </p>
+          <p className="text-xs text-default-500">Followers</p>
+        </button>
+        <button
+          className="rounded-2xl bg-default-100 py-3 text-center transition hover:bg-default-200"
+          type="button"
+          onClick={() => setIsFollowingOpen(true)}
+        >
+          <p className="font-extrabold text-lg leading-tight">
+            {followingCount}
+          </p>
+          <p className="text-xs text-default-500">Following</p>
+        </button>
       </div>
+
+      <FollowersModal
+        isOpen={isFollowersOpen}
+        profileUserId={profileId}
+        onClose={() => setIsFollowersOpen(false)}
+      />
+      <FollowingModal
+        isOpen={isFollowingOpen}
+        profileUserId={profileId}
+        onClose={() => setIsFollowingOpen(false)}
+      />
 
       {/* Tabs */}
       <nav className="flex mt-4">
