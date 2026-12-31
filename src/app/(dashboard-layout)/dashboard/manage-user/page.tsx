@@ -26,6 +26,7 @@ import { toast } from "sonner";
 
 import { SearchIcon } from "@/src/components/icons";
 import nexiosInstance from "@/src/config/nexios.instance";
+import { authHeaders } from "@/src/services/authHeaders";
 
 import { columns, statusOptions } from "./_constants/manage-recipe.constant";
 
@@ -132,25 +133,25 @@ export default function AdminManageUserAccounts() {
     });
   }, [sortDescriptor, items]);
 
-  const handleBlock = useCallback((userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { status: "blocked" });
+  const handleBlock = useCallback(async (userId: string) => {
+    nexiosInstance.put(`/user/update-user/${userId}`, { status: "blocked" }, { headers: await authHeaders() });
 
     setLoading(true);
   }, []);
 
-  const handleUnblock = useCallback((userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { status: "active" });
+  const handleUnblock = useCallback(async (userId: string) => {
+    nexiosInstance.put(`/user/update-user/${userId}`, { status: "active" }, { headers: await authHeaders() });
 
     setLoading(true);
   }, []);
 
-  const handleDelete = useCallback((userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: true });
+  const handleDelete = useCallback(async (userId: string) => {
+    nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: true }, { headers: await authHeaders() });
 
     setLoading(true);
   }, []);
-  const handleRetrieve = useCallback((userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: false });
+  const handleRetrieve = useCallback(async (userId: string) => {
+    nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: false }, { headers: await authHeaders() });
 
     setLoading(true);
   }, []);

@@ -10,6 +10,7 @@ import { IoMail } from "react-icons/io5";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
+import { authHeaders } from "@/src/services/authHeaders";
 import { useUser } from "@/src/context/user.provider";
 import { logoutUser } from "@/src/services/AuthService";
 
@@ -41,7 +42,8 @@ const SettingsPage = () => {
     try {
       const { data }: any = await nexiosInstance.put(
         `/user/update-user-profile-info/${user?.id}`,
-        filteredFormData
+        filteredFormData,
+        { headers: await authHeaders() }
       );
 
       if (data.success) {

@@ -8,6 +8,7 @@ import { MdPassword } from "react-icons/md";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
+import { authHeaders } from "@/src/services/authHeaders";
 import { useUser } from "@/src/context/user.provider";
 
 const PasswordChange = () => {
@@ -20,7 +21,8 @@ const PasswordChange = () => {
     try {
       const { data }: any = await nexiosInstance.put(
         `/auth/change-password/${user?.id}`,
-        formData
+        formData,
+        { headers: await authHeaders() }
       );
 
       if (data.success) {

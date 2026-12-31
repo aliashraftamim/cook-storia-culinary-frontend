@@ -23,8 +23,8 @@ const ForgatPassword = () => {
   const toggleVisibility = () => setIsVisible(!isVisible);
 
   const defaultValues: IFormInfo = {
-    email: "ali@gmail.com",
-    newPassword: "123456",
+    email: "",
+    newPassword: "",
   };
   const { handleSubmit, register } = useForm<IFormInfo>({
     defaultValues,
@@ -42,7 +42,7 @@ const ForgatPassword = () => {
 
       if (data.success) {
         setIsUserLoading(true);
-        toast.success("Password change successful!!");
+        toast.success("If this email has an account, a reset link has been sent.");
         router.push("/login");
       } else {
         toast.error("Failed to change password");

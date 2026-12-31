@@ -11,6 +11,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
+import { authHeaders } from "@/src/services/authHeaders";
 import { useUser } from "@/src/context/user.provider";
 import convertToCurrency from "@/src/lib/convertToCurrency";
 import { logoutUser } from "@/src/services/AuthService";
@@ -101,7 +102,8 @@ export default function CheckoutForm({ amount }: { amount: number }) {
 
         const { data }: any = await nexiosInstance.put(
           `/user/update-user/${currentUser?.id}`,
-          paymentInfo
+          paymentInfo,
+          { headers: await authHeaders() }
         );
 
         if (data?.success) {
