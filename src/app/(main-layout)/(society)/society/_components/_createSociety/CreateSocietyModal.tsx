@@ -1,3 +1,7 @@
+"use client";
+
+import { IoAdd } from "react-icons/io5";
+
 import {
   Modal,
   ModalBody,
@@ -7,26 +11,27 @@ import {
 
 import CreateSociety from "./CreateSociety";
 
-const CreateSocietyModal = () => {
-  return (
-    <div className="flex items-center justify-center w-full">
-      <Modal>
-        <ModalTrigger className="bg-black dark:bg-white dark:text-black text-white flex justify-center group/modal-btn">
-          <span className="group-hover/modal-btn:translate-x-40 text-center transition duration-500">
-            Create A Society
-          </span>
-          <div className="-translate-x-40 group-hover/modal-btn:translate-x-0 flex items-center justify-center absolute inset-0 transition duration-500 text-white z-20">
-            🎪
-          </div>
-        </ModalTrigger>
+interface CreateSocietyModalProps {
+  /** Extra trigger styling, e.g. a white pill when sitting on the gradient hero. */
+  triggerClassName?: string;
+}
 
-        <ModalBody>
-          <ModalContent className="p-4 dark:bg-neutral-950 rounded-lg shadow-lg">
-            <CreateSociety />
-          </ModalContent>
-        </ModalBody>
-      </Modal>
-    </div>
+const CreateSocietyModal = ({ triggerClassName = "" }: CreateSocietyModalProps) => {
+  return (
+    <Modal>
+      <ModalTrigger
+        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-primary/30 transition hover:opacity-90 active:scale-[0.98] ${triggerClassName}`}
+      >
+        <IoAdd size={17} />
+        Create society
+      </ModalTrigger>
+
+      <ModalBody className="min-h-0 w-full max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-content1 shadow-xl dark:bg-content1 sm:max-w-lg md:max-w-lg">
+        <ModalContent className="min-h-0 p-0 md:p-0">
+          <CreateSociety />
+        </ModalContent>
+      </ModalBody>
+    </Modal>
   );
 };
 

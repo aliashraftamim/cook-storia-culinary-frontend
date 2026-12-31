@@ -1,9 +1,8 @@
-/* eslint-disable jsx-a11y/alt-text */
-import { Button } from "@nextui-org/button";
-import { Image } from "@nextui-org/image";
-import { Input } from "@nextui-org/input";
+"use client";
+
+import { Avatar } from "@nextui-org/avatar";
 import { useEffect, useState } from "react";
-import { BsSendFill } from "react-icons/bs";
+import { IoChatbubbleOutline, IoPaperPlane } from "react-icons/io5";
 
 import { useUser } from "@/src/context/user.provider";
 import {
@@ -12,6 +11,88 @@ import {
 } from "@/src/services/SocietyPostService";
 import { getCurrentSocietyUserByUserIdAndSocietyID } from "@/src/services/SocietyServices";
 import { ILogInUser } from "@/src/types/user";
+
+/** Avatar + bubble for one comment / reply. */
+const CommentBubble = ({ item, fallback }: { item: any; fallback: string }) => {
+  const author = item?.userId?.userId;
+
+  return (
+    <div className="flex min-w-0 items-start gap-2.5">
+      <Avatar
+        className="h-8 w-8 shrink-0"
+        name={author?.username}
+        src={author?.profilePicture}
+      />
+      <div className="min-w-0 rounded-2xl rounded-tl-md bg-default-100 px-3 py-2">
+        <p className="truncate text-sm font-bold capitalize leading-tight">
+          {author?.username}
+        </p>
+        <p className="whitespace-pre-wrap break-words text-sm leading-snug">
+          {item?.comment || fallback}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+/** "Reply" / "3 Replies" toggle under a bubble. */
+const ReplyToggle = ({
+  count,
+  onClick,
+}: {
+  count?: number;
+  onClick: () => void;
+}) => (
+  <button
+    className="ml-[42px] mt-1 text-xs font-semibold text-default-500 transition hover:text-sky-500"
+    type="button"
+    onClick={onClick}
+  >
+    {count ? `${count} ${count === 1 ? "Reply" : "Replies"}` : "Reply"}
+  </button>
+);
+
+/** Pill input with the current user's avatar and a sky send button. */
+const CommentInput = ({
+  avatarName,
+  avatarSrc,
+  onChange,
+  onSubmit,
+  placeholder,
+  value,
+}: {
+  avatarName?: string;
+  avatarSrc?: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  placeholder: string;
+  value: string;
+}) => (
+  <form
+    className="flex items-center gap-2"
+    onSubmit={(e) => {
+      e.preventDefault();
+      onSubmit();
+    }}
+  >
+    <Avatar className="h-8 w-8 shrink-0" name={avatarName} src={avatarSrc} />
+    <input
+      className="min-w-0 flex-1 rounded-full bg-default-100 px-4 py-2 text-sm outline-none transition placeholder:text-default-500 focus:ring-2 focus:ring-sky-500"
+      placeholder={placeholder}
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+    <button
+      aria-label="Send"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500 text-white transition hover:bg-sky-600 active:scale-90 disabled:opacity-40"
+      disabled={!value.trim()}
+      type="submit"
+    >
+      <IoPaperPlane size={16} />
+    </button>
+  </form>
+);
 
 const SocietyComment = ({ post }: { post: any }) => {
   const [comment, setComment] = useState("");
@@ -145,201 +226,118 @@ const SocietyComment = ({ post }: { post: any }) => {
     }
   };
 
-  return (
-    <div className="dark:bg-neutral-900 px-5 pb-5 rounded-lg">
-      {/* Display Total Comments */}
-      <h3 className="text-neutral-400 pt-2">
-        {allComments.length} {allComments.length === 1 ? "Comment" : "Comments"}
-      </h3>
-      {/* Comments List */}
-      <div className="mt-4">
-        {allComments.length > 0 ? (
-          allComments.map((comment, index) => (
-            <div
-              key={index}
-              className="flex flex-col gap-3 mb-3 border-l-1 pl-3 border-neutral-600"
-            >
-              <div className="flex items-start gap-3">
-                <Image
-                  alt={`${
-                    comment?.userId?.userId?.username || "User"
-                  }'s profile`}
-                  className="size-9 border-2 border-neutral-600"
-                  height={35}
-                  src={
-                    comment?.userId?.userId?.profilePicture ||
-                    "https://via.placeholder.com/35"
-                  }
-                  width={35}
-                />
-                <div>
-                  <h4 className="capitalize dark:text-white text-black text-sm">
-                    {comment?.userId?.userId?.username}
-                  </h4>
-                  <p className="text-[12px] dark:text-white text-black">
-                    {comment?.comment}
-                  </p>
+  const myAvatar = {
+    avatarName: currentUser?.userId?.username,
+    avatarSrc: currentUser?.userId?.profilePicture,
+  };
 
-                  <button
-                    className="text-sm text-blue-600 hover:underline"
-                    onClick={() => {
-                      if (replyTo === comment?._id) {
-                        setReplyTo(null);
-                      } else {
-                        setReplyTo(comment?._id);
-                        if (!replies[comment?._id]) {
-                          getReplies(comment?._id);
-                        }
-                      }
-                    }}
-                  >
-                    {replies[comment?._id]?.length || ""}
-                    {replies[comment?._id]?.length === 1
-                      ? " Reply"
-                      : " Replies"}
-                  </button>
-                </div>
-              </div>
-              {/* Reply Input */}
-              {replyTo === comment?._id && (
-                <div className="flex items-center gap-2 mt-2 ml-10">
-                  <Input
-                    placeholder="Write your reply..."
-                    type="text"
-                    value={reply}
-                    variant="underlined"
-                    onChange={(e) => setReply(e.target.value)}
-                  />
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    onPress={() => handleReplySubmit(comment?._id)}
-                  >
-                    <BsSendFill color="#88b72b" size={18} />
-                  </Button>
-                </div>
-              )}
-              {/* Display Replies */}
-              {replies[comment?._id]?.map((reply, replyIndex) => (
-                <div
-                  key={replyIndex}
-                  className="flex flex-col gap-3 ml-10 mt-2 border-l-1 pl-3 border-neutral-600"
-                >
-                  <div className="flex items-start gap-3">
-                    <Image
-                      alt={`${
-                        reply?.userId?.userId?.username || "User"
-                      }'s profile`}
-                      className="size-9 border-2 border-neutral-600"
-                      height={30}
-                      src={reply?.userId?.userId?.profilePicture}
-                      width={30}
-                    />
-                    <div>
-                      <h4 className="capitalize  text-sm dark:text-white text-black">
-                        {reply?.userId?.userId?.username}
-                      </h4>
-                      <p className="text-[12px] dark:text-white text-black">
-                        {reply?.comment || "No reply"}
-                      </p>
-                      <p className="text-[12px] text-neutral-400" />
-                      <button
-                        className="text-sm text-blue-600 hover:underline"
+  return (
+    <section className="mt-4 border-t border-default-100 pt-4">
+      <h3 className="flex items-center gap-1.5 text-sm font-bold">
+        <IoChatbubbleOutline className="text-default-500" size={16} />
+        {allComments.length}{" "}
+        {allComments.length === 1 ? "Comment" : "Comments"}
+      </h3>
+
+      {allComments.length > 0 ? (
+        <div className="mt-3 space-y-4">
+          {allComments.map((commentItem) => (
+            <div key={commentItem?._id}>
+              <CommentBubble fallback="" item={commentItem} />
+              <ReplyToggle
+                count={replies[commentItem?._id]?.length}
+                onClick={() => {
+                  if (replyTo === commentItem?._id) {
+                    setReplyTo(null);
+                  } else {
+                    setReplyTo(commentItem?._id);
+                    if (!replies[commentItem?._id]) {
+                      getReplies(commentItem?._id);
+                    }
+                  }
+                }}
+              />
+
+              {/* Replies */}
+              {(replyTo === commentItem?._id ||
+                replies[commentItem?._id]?.length) && (
+                <div className="ml-10 mt-3 space-y-4 border-l border-default-200 pl-3">
+                  {replies[commentItem?._id]?.map((replyItem) => (
+                    <div key={replyItem?._id}>
+                      <CommentBubble fallback="No reply" item={replyItem} />
+                      <ReplyToggle
+                        count={nestedReplies[replyItem?._id]?.length}
                         onClick={() => {
-                          if (nestedReplyTo === reply?._id) {
+                          if (nestedReplyTo === replyItem?._id) {
                             setNestedReplyTo(null);
                           } else {
-                            setNestedReplyTo(reply?._id);
-                            if (!nestedReplies[reply?._id]) {
-                              getNestedReplies(reply?._id);
+                            setNestedReplyTo(replyItem?._id);
+                            if (!nestedReplies[replyItem?._id]) {
+                              getNestedReplies(replyItem?._id);
                             }
                           }
                         }}
-                      >
-                        {nestedReplies[reply?._id]?.length || ""}
-                        {nestedReplies[reply?._id]?.length === 1
-                          ? " Reply"
-                          : " Replies"}
-                      </button>
-                    </div>
-                  </div>
-                  {/* Nested Reply Input */}
-                  {nestedReplyTo === reply?._id && (
-                    <div className="flex items-center gap-2 mt-2 ml-10">
-                      <Input
-                        placeholder="Write your nested reply..."
-                        type="text"
-                        value={nestedReply}
-                        variant="underlined"
-                        onChange={(e) => setNestedReply(e.target.value)}
                       />
-                      <Button
-                        isIconOnly
-                        size="sm"
-                        onPress={() => handleNestedReplySubmit(reply?._id)}
-                      >
-                        <BsSendFill color="#88b72b" size={18} />
-                      </Button>
-                    </div>
-                  )}
-                  {/* Display Nested Replies */}
-                  {nestedReplies[reply?._id]?.map(
-                    (nestedReply, nestedReplyIndex) => (
-                      <div
-                        key={nestedReplyIndex}
-                        className="flex items-start gap-3 ml-10 mt-2 border-l-1 pl-3 border-neutral-600"
-                      >
-                        <Image
-                          alt={`${
-                            nestedReply?.userId?.userId?.username || "User"
-                          }'s profile`}
-                          className="size-9 border-2 border-neutral-600"
-                          height={30}
-                          src={nestedReply?.userId?.userId?.profilePicture}
-                          width={30}
-                        />
-                        <div>
-                          <h4 className="capitalize  dark:text-white text-black">
-                            {nestedReply?.userId?.userId?.username}
-                          </h4>
-                          <p className="text-[12px] dark:text-white text-black">
-                            {nestedReply?.comment || "No nested reply"}
-                          </p>
+
+                      {/* Nested replies */}
+                      {(nestedReplyTo === replyItem?._id ||
+                        nestedReplies[replyItem?._id]?.length) && (
+                        <div className="ml-10 mt-3 space-y-4 border-l border-default-200 pl-3">
+                          {nestedReplies[replyItem?._id]?.map(
+                            (nestedReplyItem) => (
+                              <CommentBubble
+                                key={nestedReplyItem?._id}
+                                fallback="No nested reply"
+                                item={nestedReplyItem}
+                              />
+                            )
+                          )}
+                          {nestedReplyTo === replyItem?._id && (
+                            <CommentInput
+                              {...myAvatar}
+                              placeholder="Write your nested reply..."
+                              value={nestedReply}
+                              onChange={setNestedReply}
+                              onSubmit={() =>
+                                handleNestedReplySubmit(replyItem?._id)
+                              }
+                            />
+                          )}
                         </div>
-                      </div>
-                    )
+                      )}
+                    </div>
+                  ))}
+
+                  {replyTo === commentItem?._id && (
+                    <CommentInput
+                      {...myAvatar}
+                      placeholder="Write your reply..."
+                      value={reply}
+                      onChange={setReply}
+                      onSubmit={() => handleReplySubmit(commentItem?._id)}
+                    />
                   )}
                 </div>
-              ))}
+              )}
             </div>
-          ))
-        ) : (
-          <p className="text-neutral-400">
-            No comments yet. Be the first to comment!
-          </p>
-        )}
-      </div>
-      {/* Comment Input */}
-      <div className="flex mt-4 gap-2 items-center">
-        <Image
-          alt="User avatar"
-          className="size-[100px] border-2 border-neutral-500"
-          height={35}
-          src={currentUser?.userId?.profilePicture}
-          width={35}
-        />
-        <Input
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-default-500">
+          No comments yet. Be the first to comment!
+        </p>
+      )}
+
+      <div className="mt-4">
+        <CommentInput
+          {...myAvatar}
           placeholder="Drop your comments"
-          type="text"
           value={comment}
-          variant="underlined"
-          onChange={(e) => setComment(e.target.value)}
+          onChange={setComment}
+          onSubmit={handleCommentSubmit}
         />
-        <Button isIconOnly size="sm" onPress={handleCommentSubmit}>
-          <BsSendFill color="#88b72b" size={18} />
-        </Button>
       </div>
-    </div>
+    </section>
   );
 };
 

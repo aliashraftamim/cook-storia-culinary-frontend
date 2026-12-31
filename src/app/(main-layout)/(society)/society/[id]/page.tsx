@@ -1,151 +1,339 @@
 "use client";
 
+import { Avatar } from "@nextui-org/avatar";
+import moment from "moment";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { FaCrown } from "react-icons/fa";
+import {
+  IoCheckmarkCircle,
+  IoEarthOutline,
+  IoInformationCircleOutline,
+  IoLockClosedOutline,
+  IoPeopleOutline,
+} from "react-icons/io5";
+import { toast } from "sonner";
+
 import nexiosInstance from "@/src/config/nexios.instance";
 import { useUser } from "@/src/context/user.provider";
+import { connectSociety } from "@/src/services/SocietyServices";
 import { ILogInUser } from "@/src/types/user";
-import { Card, CardBody, Tab, Tabs } from "@nextui-org/react";
-import { useEffect, useState } from "react";
 
-import Image from "next/image";
-import Link from "next/link";
-import { FaCrown } from "react-icons/fa";
-import GroupChat from "../_components/_singleSociety/GroupChat";
 import CreateSocietyPost from "../_components/_singleSociety/CreateSocietyPost";
+import GroupChat from "../_components/_singleSociety/GroupChat";
 import SocietyHeader from "../_components/_singleSociety/SocietyHeader";
 import SocietyMembers from "../_components/_singleSociety/SocietyMembers";
 import SocietyPost from "../_components/_singleSociety/SocietyPosts";
+
+type TabId = "posts" | "chat" | "members" | "about";
 
 export default function GroupPage({ params }: any) {
   const [society, setSociety] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<TabId>("posts");
+  const [joining, setJoining] = useState(false);
   const { user }: ILogInUser | any = useUser();
+
   // Find the current member
   const currentMember = members.find(
     (member) => member?.userId?._id === user?.id
   );
-  let tabs = [
-    {
-      id: "chat",
-      label: "Group Chat",
-      content: <GroupChat societyId={params?.id} />,
-    },
-    {
-      id: "posts",
-      label: "Post",
-      content: <SocietyPost societyId={params?.id} />,
-    },
-    {
-      id: "about",
-      label: "About",
-      content: <p>{society?.description}</p>,
-    },
-    {
-      id: "members",
-      label: "Members",
-      content: (
-        <div>
-          <SocietyMembers members={members} />
-        </div>
-      ),
-    },
-  ];
+  const isAdmin = !!user?.id && society?.admin?._id === user.id;
+  const isPrivate = /private/i.test(society?.privacyType || "");
 
+  const fetchSociety = useCallback(async () => {
+    try {
+      const { data: society }: any = await nexiosInstance.get(
+        `/society/single/${params.id}`
+      );
+      const { data: societyMember }: any = await nexiosInstance.get(
+        `/society-member/single/${params?.id}`
+      );
 
-  useEffect(() => {
-    const fetchSociety = async () => {
-      try {
-        const { data: society }: any = await nexiosInstance.get(
-          `/society/single/${params.id}`
-        );
-        const { data: societyMember }: any = await nexiosInstance.get(
-          `/society-member/single/${params?.id}`
-        );
-
-        setSociety(society?.data);
-        setMembers(societyMember?.data || []);
-        setLoading(false);
-      } catch (err) {
-        console.error("Error fetching society:", err);
-        setError("Failed to fetch society information");
-        setLoading(false);
-      }
-    };
-
-    fetchSociety();
+      setSociety(society?.data);
+      setMembers(societyMember?.data || []);
+    } catch (err) {
+      console.error("Error fetching society:", err);
+      setError("Failed to fetch society information");
+    } finally {
+      setLoading(false);
+    }
   }, [params.id]);
 
+  useEffect(() => {
+    fetchSociety();
+  }, [fetchSociety]);
+
+  const handleJoin = async () => {
+    if (!user?.id || joining) return;
+    setJoining(true);
+    try {
+      const result = await connectSociety({
+        userId: user.id,
+        societyId: params.id,
+      });
+
+      if (result?.success) {
+        toast.success("Society connected!");
+        await fetchSociety();
+      } else {
+        toast.error("Society not connected!");
+      }
+    } catch (err) {
+      toast.error("Error connecting to society!");
+      console.error(err);
+    } finally {
+      setJoining(false);
+    }
+  };
+
   if (loading) {
-    return <div className="text-white text-center mt-10">Loading...</div>;
+    return (
+      <div className="min-h-screen pb-10">
+        <div className="h-40 w-full animate-pulse bg-default-200 sm:h-56" />
+        <div className="mx-auto w-full max-w-2xl animate-pulse px-4">
+          <div className="-mt-10 h-20 w-20 rounded-2xl bg-default-200 ring-4 ring-background" />
+          <div className="mt-4 h-6 w-1/2 rounded bg-default-200" />
+          <div className="mt-3 flex gap-2">
+            <div className="h-6 w-24 rounded-full bg-default-200" />
+            <div className="h-6 w-28 rounded-full bg-default-200" />
+          </div>
+          <div className="mt-4 h-4 w-full rounded bg-default-200" />
+          <div className="mt-2 h-4 w-2/3 rounded bg-default-200" />
+          <div className="mt-6 h-32 w-full rounded-2xl bg-default-200" />
+        </div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div className="text-red-500 text-center mt-10">{error}</div>;
-  }
-
-  return (
-    <div className="min-h-screen dark:bg-neutral-900 pb-5 text-white ">
-      {/* Header Section */}
-      <SocietyHeader coverImage={society?.coverImage} />
-
-      {/* Main Content */}
-      <div className="container mx-auto mt-8 px-4">
-        {/* Society Info */}
-        <div className="flex justify-between flex-col lg:flex-row gap-5 ">
-          <div className="w-full lg:w-[60%]">
-            <h1 className="text-2xl font-bold hover:underline capitalize">
-              {society?.societyName || "Society Name"}
-            </h1>
-            <p className="text-gray-400">
-              {society?.privacyType || "Society privacy"} {members?.length || 0}{" "}
-              member
-              {members?.length === 1 ? "" : "s"}
-            </p>
-          </div>
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 pt-16">
+        <div className="rounded-2xl border border-default-200 bg-content1 p-8 text-center shadow-sm">
+          <IoInformationCircleOutline
+            className="mx-auto text-default-400"
+            size={40}
+          />
+          <p className="mt-3 font-bold">Couldn&apos;t load this society</p>
+          <p className="mt-1 text-sm text-default-500">{error}</p>
           <Link
-            href={`/user/${society?.admin?._id}`}
-            className="flex items-start lg:justify-end gap-3 lg:w-[40%] w-full"
+            className="mt-5 inline-block rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition active:scale-95"
+            href="/society"
           >
-            <Image
-              className="rounded-full border-2 border-dashed"
-              src={society?.admin?.profilePicture}
-              height={40}
-              width={40}
-              alt="admin-photo"
-            />
-            <div>
-              <div className="flex items-center gap-1">
-                <h4>{society?.admin?.username?.slice(0, 10)}..</h4>
-                <FaCrown size={18} className="text-yellow-500" />
-              </div>
-              <h6 className="text-[12px] text-neutral-400">Admin</h6>
-            </div>
+            Back to societies
           </Link>
         </div>
+      </div>
+    );
+  }
 
-        {/* Main Section */}
-        <div className="mt-6 flex flex-col md:flex-row gap-4">
-          {/* Left Section */}
-          <div className="flex-1">
-            {/* Create Post */}
-            <CreateSocietyPost
-              currentSocietyMember={currentMember}
-              societyId={params?.id}
-            />
-            {/* Tabs */}
-            <div className="flex w-full flex-col mt-5">
-              <Tabs aria-label="Dynamic tabs" items={tabs}>
-                {(item) => (
-                  <Tab key={item.id} title={item.label}>
-                    <Card>
-                      <CardBody>{item.content}</CardBody>
-                    </Card>
-                  </Tab>
-                )}
-              </Tabs>
-            </div>
+  const tabs: { id: TabId; label: string; count?: number }[] = [
+    { id: "posts", label: "Posts" },
+    { id: "chat", label: "Group Chat" },
+    { id: "members", label: "Members", count: members.length },
+    { id: "about", label: "About" },
+  ];
+
+  const adminChip = society?.admin?._id ? (
+    <Link
+      className="flex min-w-0 items-center gap-1.5 rounded-full bg-default-100 py-1 pl-1 pr-3 text-xs font-semibold transition hover:bg-default-200"
+      href={`/user/${society.admin._id}`}
+    >
+      <Avatar
+        className="h-5 w-5 shrink-0"
+        name={society.admin.username}
+        src={society.admin.profilePicture}
+      />
+      <FaCrown className="shrink-0 text-amber-500" size={12} />
+      <span className="max-w-[140px] truncate capitalize">
+        {society.admin.username}
+      </span>
+      <span className="shrink-0 font-normal text-default-500">· Admin</span>
+    </Link>
+  ) : null;
+
+  return (
+    <div className="min-h-screen pb-10">
+      <SocietyHeader
+        coverImage={society?.coverImage}
+        societyName={society?.societyName}
+      />
+
+      <div className="mx-auto w-full max-w-2xl px-4">
+        {/* Identity */}
+        <div className="flex items-end justify-between gap-3">
+          <Avatar
+            className="-mt-10 h-20 w-20 shrink-0 rounded-2xl text-2xl ring-4 ring-background"
+            name={society?.societyName}
+            radius="lg"
+            src={society?.coverImage}
+          />
+          {currentMember || isAdmin ? (
+            <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-sky-500/15 px-3.5 py-2 text-sm font-bold text-sky-600 dark:text-sky-400">
+              <IoCheckmarkCircle size={17} />
+              {isAdmin && !currentMember ? "Admin" : "Joined"}
+            </span>
+          ) : user ? (
+            <button
+              className="shrink-0 rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:opacity-90 active:scale-95 disabled:opacity-60"
+              disabled={joining}
+              type="button"
+              onClick={handleJoin}
+            >
+              {joining ? "Joining..." : "Join society"}
+            </button>
+          ) : null}
+        </div>
+
+        <h1 className="mt-3 break-words text-2xl font-extrabold leading-tight">
+          {society?.societyName || "Society Name"}
+        </h1>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1 text-xs font-semibold capitalize">
+            {isPrivate ? (
+              <IoLockClosedOutline size={13} />
+            ) : (
+              <IoEarthOutline size={13} />
+            )}
+            {society?.privacyType || "Society privacy"}
+          </span>
+          <span className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1 text-xs font-semibold">
+            <IoPeopleOutline size={13} />
+            {members.length} member{members.length === 1 ? "" : "s"}
+          </span>
+          {adminChip}
+        </div>
+
+        {society?.description && (
+          <p className="mt-3 line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-default-600">
+            {society.description}
+          </p>
+        )}
+
+        {/* Sticky pill tabs */}
+        <div className="sticky top-0 z-20 -mx-4 mt-5 border-b border-default-200 bg-background/85 px-4 py-2.5 backdrop-blur-md">
+          <div
+            aria-label="Society sections"
+            className="flex gap-1 rounded-full bg-default-100 p-1"
+            role="tablist"
+          >
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+
+              return (
+                <button
+                  key={tab.id}
+                  aria-selected={active}
+                  className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[13px] font-bold transition active:scale-95 sm:text-sm ${
+                    active
+                      ? "bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 text-white shadow-sm"
+                      : "text-default-600 hover:text-foreground"
+                  }`}
+                  role="tab"
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                >
+                  {tab.label}
+                  {tab.count !== undefined && (
+                    <span
+                      className={`text-[11px] font-semibold ${
+                        active ? "text-white/80" : "text-default-400"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
+        </div>
+
+        {/* Tab panels (only the active one mounts, as with NextUI Tabs) */}
+        <div className="mt-4">
+          {activeTab === "posts" && (
+            <div className="space-y-4">
+              <CreateSocietyPost
+                currentSocietyMember={currentMember}
+                societyId={params?.id}
+              />
+              <SocietyPost societyId={params?.id} />
+            </div>
+          )}
+
+          {activeTab === "chat" && (
+            <GroupChat memberCount={members.length} societyId={params?.id} />
+          )}
+
+          {activeTab === "members" && (
+            <SocietyMembers adminId={society?.admin?._id} members={members} />
+          )}
+
+          {activeTab === "about" && (
+            <section className="rounded-2xl border border-default-200 bg-content1 p-5 shadow-sm">
+              <h2 className="text-base font-extrabold">About this society</h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-default-600">
+                {society?.description || "No description yet."}
+              </p>
+
+              <dl className="mt-5 space-y-3 border-t border-default-100 pt-4 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 font-semibold text-default-500">
+                    {isPrivate ? (
+                      <IoLockClosedOutline size={16} />
+                    ) : (
+                      <IoEarthOutline size={16} />
+                    )}
+                    Privacy
+                  </dt>
+                  <dd className="font-bold capitalize">
+                    {society?.privacyType || "—"}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="flex items-center gap-2 font-semibold text-default-500">
+                    <IoPeopleOutline size={16} />
+                    Members
+                  </dt>
+                  <dd className="font-bold">{members.length}</dd>
+                </div>
+                {society?.createdAt && (
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="font-semibold text-default-500">Created</dt>
+                    <dd className="font-bold">
+                      {moment(society.createdAt).format("MMM D, YYYY")}
+                    </dd>
+                  </div>
+                )}
+                {society?.admin?._id && (
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="flex items-center gap-2 font-semibold text-default-500">
+                      <FaCrown className="text-amber-500" size={14} />
+                      Admin
+                    </dt>
+                    <dd>
+                      <Link
+                        className="flex items-center gap-2 font-bold capitalize hover:underline"
+                        href={`/user/${society.admin._id}`}
+                      >
+                        <Avatar
+                          className="h-6 w-6"
+                          name={society.admin.username}
+                          src={society.admin.profilePicture}
+                        />
+                        <span className="max-w-[180px] truncate">
+                          {society.admin.username}
+                        </span>
+                      </Link>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+          )}
         </div>
       </div>
     </div>

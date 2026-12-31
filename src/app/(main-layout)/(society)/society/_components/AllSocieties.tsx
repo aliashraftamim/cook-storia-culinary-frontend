@@ -2,6 +2,12 @@ import { Avatar } from "@nextui-org/avatar";
 import { Button } from "@nextui-org/button";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  IoCheckmark,
+  IoEarthOutline,
+  IoLockClosedOutline,
+  IoPeopleOutline,
+} from "react-icons/io5";
 import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
@@ -10,6 +16,9 @@ import { ISociety } from "@/src/types/society";
 
 const AllSocieties = () => {
   const [societies, setSocieties] = useState<ISociety[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
+  const [joiningId, setJoiningId] = useState<string | null>(null);
   const { user }: any = useUser();
 
   const fetchSocieties = async () => {
@@ -19,6 +28,8 @@ const AllSocieties = () => {
       setSocieties(data || []);
     } catch (error) {
       console.error("Error fetching societies:", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -27,6 +38,11 @@ const AllSocieties = () => {
   }, [user?.id, user]); // Trigger fetch on user id change
 
   const connect = async (societyId: string) => {
+    if (joiningId) return;
+
+    setJoiningId(societyId);
+    setJoinedIds((prev) => new Set(prev).add(societyId)); // optimistic
+
     try {
       const result = await connectSociety({ userId: user?.id, societyId });
 
@@ -35,58 +51,134 @@ const AllSocieties = () => {
         fetchSocieties();
         toast.success("Society connected!");
       } else {
+        setJoinedIds((prev) => {
+          const next = new Set(prev);
+
+          next.delete(societyId);
+
+          return next;
+        });
         toast.error("Society not connected!");
       }
     } catch (error) {
+      setJoinedIds((prev) => {
+        const next = new Set(prev);
+
+        next.delete(societyId);
+
+        return next;
+      });
       toast.error("Error connecting to society!");
       console.error(error);
+    } finally {
+      setJoiningId(null);
     }
   };
 
-  return (
-    <div className=" text-white rounded-lg">
-      <div className="space-y-2">
-        {societies.map((society: ISociety) => (
-          <Link
-            key={society._id}
-            href={`/society/${society._id}`}
-            className="flex items-center justify-between p-4 rounded-lg shadow-md transition dark:bg-neutral-800 hover:bg-neutral-300"
+  if (loading) {
+    return (
+      <div aria-label="Loading societies" className="space-y-2">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div
+            key={i}
+            className="flex animate-pulse items-center gap-3 rounded-2xl border border-default-200 bg-content1 px-3 py-2.5"
           >
-            {/* Avatar Section */}
-            <div className="flex items-center gap-3">
-              <Avatar
-                isBordered
-                alt={`Avatar of ${society.societyName}`}
-                radius="lg"
-                size="md"
-                src={
-                  society.coverImage ||
-                  "https://res.cloudinary.com/dyalzfwd4/image/upload/v1734884282/digital-art-style-pottery-illustration_1_ei4tal.jpg"
-                }
-              />
-              <div>
-                <h4 className="text-sm font-medium text-default-900">
-                  {society.societyName}
-                </h4>
-                <p className="text-sm text-gray-400 capitalize">
-                  {society.privacyType}
-                </p>
-              </div>
+            <div className="h-10 w-10 shrink-0 rounded-xl bg-default-200" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-3 w-2/3 rounded bg-default-200" />
+              <div className="h-2.5 w-1/3 rounded bg-default-200" />
             </div>
-            {/* Action Section */}
-            <Button
-              aria-label={`Connect with ${society.societyName}`}
-              className="hover:bg-[#88b72b]"
-              radius="sm"
-              size="sm"
-              onClick={(e) => { e.preventDefault(); connect(society._id); }}
-            >
-              Join
-            </Button>
-          </Link>
+            <div className="h-7 w-14 shrink-0 rounded-full bg-default-200" />
+          </div>
         ))}
       </div>
-    </div>
+    );
+  }
+
+  if (societies.length === 0) {
+    return (
+      <p className="px-1 text-sm text-default-400">
+        No new societies to discover right now.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="space-y-2">
+      {societies.map((society: ISociety) => {
+        const joined = joinedIds.has(society._id);
+        const isPrivate =
+          (society.privacyType ?? "").toLowerCase() === "private";
+        const members = Array.isArray((society as any).members)
+          ? (society as any).members.length
+          : typeof (society as any).memberCount === "number"
+            ? (society as any).memberCount
+            : null;
+
+        return (
+          <li key={society._id}>
+            <Link
+              className="flex items-center gap-3 rounded-2xl border border-default-200 bg-content1 px-3 py-2.5 transition hover:border-sky-500/50 hover:bg-default-50"
+              href={`/society/${society._id}`}
+            >
+              <Avatar
+                alt={`Avatar of ${society.societyName}`}
+                className="shrink-0"
+                name={society.societyName}
+                radius="lg"
+                size="md"
+                src={society.coverImage || undefined}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-default-900">
+                  {society.societyName}
+                </span>
+                <span className="mt-0.5 flex items-center gap-2 text-xs capitalize text-default-500">
+                  <span className="inline-flex items-center gap-1">
+                    {isPrivate ? <IoLockClosedOutline /> : <IoEarthOutline />}
+                    {society.privacyType || "Public"}
+                  </span>
+                  {members !== null && (
+                    <span className="inline-flex items-center gap-1 normal-case">
+                      <IoPeopleOutline />
+                      {members} {members === 1 ? "member" : "members"}
+                    </span>
+                  )}
+                </span>
+              </span>
+              {joined ? (
+                <Button
+                  isDisabled
+                  aria-label={`Joined ${society.societyName}`}
+                  className="shrink-0 bg-default-100 font-semibold text-default-500"
+                  radius="full"
+                  size="sm"
+                  startContent={<IoCheckmark size={14} />}
+                  onClick={(e) => e.preventDefault()}
+                >
+                  Joined
+                </Button>
+              ) : (
+                <Button
+                  aria-label={`Connect with ${society.societyName}`}
+                  className="shrink-0 font-semibold"
+                  color="primary"
+                  isLoading={joiningId === society._id}
+                  radius="full"
+                  size="sm"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    connect(society._id);
+                  }}
+                >
+                  Join
+                </Button>
+              )}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 };
 

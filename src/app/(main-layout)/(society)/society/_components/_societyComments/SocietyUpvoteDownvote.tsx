@@ -1,8 +1,8 @@
-import { Button } from "@nextui-org/button";
+"use client";
+
 import { useEffect, useState } from "react";
-import { AiOutlineDislike } from "react-icons/ai";
-import { FaShare } from "react-icons/fa6";
-import { LuHeartHandshake } from "react-icons/lu";
+import { AiOutlineDislike, AiTwotoneDislike } from "react-icons/ai";
+import { IoHeart, IoHeartOutline } from "react-icons/io5";
 
 import { useUser } from "@/src/context/user.provider";
 import {
@@ -13,9 +13,21 @@ import { getCurrentSocietyUserByUserIdAndSocietyID } from "@/src/services/Societ
 import { IUpvoteDownvote } from "@/src/types/society";
 import { ILogInUser } from "@/src/types/user";
 
+type VoteType = "upvote" | "downvote";
+
+/** Vote entries may be bare member ids or objects carrying the id. */
+const entryMatchesMember = (entry: any, memberId?: string) => {
+  if (!memberId || entry == null) return false;
+  const id =
+    typeof entry === "object" ? entry.userId?._id ?? entry.userId ?? entry._id : entry;
+
+  return String(id) === String(memberId);
+};
+
 const SocietyUpvoteDownvote = ({ post }: any) => {
   const [upvotes, setUpvotes] = useState<number>(post?.upvotes || 0);
   const [downvotes, setDownvotes] = useState<number>(post?.downvotes || 0);
+  const [myVote, setMyVote] = useState<VoteType | null>(null);
   const { user }: ILogInUser | any = useUser();
 
   const [currentUser, setCurrentUser] = useState<any>({});
@@ -43,12 +55,25 @@ const SocietyUpvoteDownvote = ({ post }: any) => {
 
       setUpvotes(result?.data?.upvote?.length);
       setDownvotes(result?.data?.downvote?.length);
+      if (currentUser?._id) {
+        setMyVote(
+          result?.data?.upvote?.some((entry: any) =>
+            entryMatchesMember(entry, currentUser._id)
+          )
+            ? "upvote"
+            : result?.data?.downvote?.some((entry: any) =>
+                  entryMatchesMember(entry, currentUser._id)
+                )
+              ? "downvote"
+              : null
+        );
+      }
     } catch (error) {
       console.error("Error fetching votes:", error);
     }
   };
 
-  const handleVote = async (voteType: "upvote" | "downvote") => {
+  const handleVote = async (voteType: VoteType) => {
     if (!post?._id || !currentUser?._id) return;
 
     const payload: IUpvoteDownvote = {
@@ -57,55 +82,62 @@ const SocietyUpvoteDownvote = ({ post }: any) => {
       voteType,
     };
 
+    setMyVote(voteType);
     try {
       await createOrUpdateUpvoteDownvote(payload);
       fetchVotes();
     } catch (error) {
       console.error("Error while voting:", error);
+      fetchVotes();
     }
   };
 
+  // Re-run once the current member resolves so the active state can light up.
   useEffect(() => {
     fetchVotes();
-  }, [post._id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [post._id, currentUser?._id]);
+
+  const appreciated = myVote === "upvote";
+  const disliked = myVote === "downvote";
 
   return (
-    <div className="flex items-center justify-between mt-3 text-[12px] border-b pb-2 border-neutral-500">
-      <div className="flex gap-2">
-        {/* Upvote button */}
-        <span className="flex items-center gap-1">
-          <Button
-            isIconOnly={true}
-            size="sm"
-            onClick={() => handleVote("upvote")}
-          >
-            <LuHeartHandshake size={18} />
-          </Button>
-          Appreciate {upvotes}
-        </span>
+    <div className="flex items-center gap-2">
+      <button
+        aria-label="Appreciate this post"
+        aria-pressed={appreciated}
+        className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-95 ${
+          appreciated
+            ? "bg-rose-500/15 text-rose-500"
+            : "bg-default-100 text-default-700 hover:bg-default-200"
+        }`}
+        type="button"
+        onClick={() => handleVote("upvote")}
+      >
+        {appreciated ? <IoHeart size={17} /> : <IoHeartOutline size={17} />}
+        Appreciate
+        <span className="tabular-nums">{upvotes ?? 0}</span>
+      </button>
 
-        {/* Downvote button */}
-        <span className="flex items-center gap-1">
-          <Button
-            isIconOnly={true}
-            size="sm"
-            onClick={() => handleVote("downvote")}
-          >
-            <AiOutlineDislike size={18} />
-          </Button>
-          Dislike {downvotes}
-        </span>
-      </div>
-
-      <div className="flex gap-2">
-      
-        <span className="flex items-center gap-1">
-          <Button isIconOnly={true} size="sm">
-            <FaShare size={18} />
-          </Button>
-          Share
-        </span>
-      </div>
+      <button
+        aria-label="Dislike this post"
+        aria-pressed={disliked}
+        className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-95 ${
+          disliked
+            ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+            : "bg-default-100 text-default-700 hover:bg-default-200"
+        }`}
+        type="button"
+        onClick={() => handleVote("downvote")}
+      >
+        {disliked ? (
+          <AiTwotoneDislike size={17} />
+        ) : (
+          <AiOutlineDislike size={17} />
+        )}
+        Dislike
+        <span className="tabular-nums">{downvotes ?? 0}</span>
+      </button>
     </div>
   );
 };

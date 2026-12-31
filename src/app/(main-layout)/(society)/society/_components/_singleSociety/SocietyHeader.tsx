@@ -1,20 +1,35 @@
 "use client";
-import { Image } from "@nextui-org/image";
 
-export default function SocietyHeader({ coverImage }: { coverImage: string }) {
+import Link from "next/link";
+import { IoArrowBack } from "react-icons/io5";
+
+const FALLBACK_COVER =
+  "https://res.cloudinary.com/dyalzfwd4/image/upload/v1734884282/digital-art-style-pottery-illustration_1_ei4tal.jpg";
+
+/** Cover banner with back button + gradient overlay. */
+export default function SocietyHeader({
+  coverImage,
+  societyName,
+}: {
+  coverImage?: string;
+  societyName?: string;
+}) {
   return (
-    <div className="relative w-full h-64 bg-gray-700 overflow-hidden">
-      <div className="absolute inset-0 flex items-center justify-center">
-        <Image
-          alt="Society cover"
-          className="object-cover w-full h-full"
-          src={
-            coverImage
-              ? coverImage
-              : "https://res.cloudinary.com/dyalzfwd4/image/upload/v1734884282/digital-art-style-pottery-illustration_1_ei4tal.jpg"
-          }
-        />
-      </div>
+    <div className="relative h-40 w-full overflow-hidden bg-gradient-to-br from-orange-500 via-rose-500 to-fuchsia-600 sm:h-56">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        alt={societyName ? `${societyName} cover` : "Society cover"}
+        className="absolute inset-0 h-full w-full object-cover"
+        src={coverImage || FALLBACK_COVER}
+      />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/25" />
+      <Link
+        aria-label="Back to societies"
+        className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition hover:bg-black/60 active:scale-95"
+        href="/society"
+      >
+        <IoArrowBack size={18} />
+      </Link>
     </div>
   );
 }

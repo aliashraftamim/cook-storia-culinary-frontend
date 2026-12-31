@@ -1,13 +1,21 @@
 /* eslint-disable no-undef */
 "use client";
-import { Image } from "@nextui-org/image";
+
+import { Avatar } from "@nextui-org/avatar";
 import { useState } from "react";
+import {
+  IoBarChartOutline,
+  IoClose,
+  IoImageOutline,
+  IoPaperPlane,
+} from "react-icons/io5";
 import ReactQuill from "react-quill";
+import { toast } from "sonner";
 
 import { toolbarOptions } from "@/src/constent/toolbarOptions.quil";
+import { useUser } from "@/src/context/user.provider";
 
 import "react-quill/dist/quill.snow.css";
-import { toast } from "sonner";
 
 export default function CreateSocietyPost({
   societyId,
@@ -16,6 +24,7 @@ export default function CreateSocietyPost({
   societyId: string;
   currentSocietyMember: any;
 }) {
+  const { user }: any = useUser();
   const [postContent, setPostContent] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -39,6 +48,11 @@ export default function CreateSocietyPost({
       setImage(file);
       setPreviewImage(URL.createObjectURL(file));
     }
+  };
+
+  const removeImage = () => {
+    setImage(null);
+    setPreviewImage(null);
   };
 
   const handleSubmit = async () => {
@@ -111,81 +125,124 @@ export default function CreateSocietyPost({
   ];
 
   return (
-    <div className="p-4 dark:bg-neutral-950 rounded-lg shadow-lg">
-      <p className="text-white text-lg font-semibold">Create a Post</p>
-      <ReactQuill
-        className="mt-4 rounded-lg overflow-hidden"
-        formats={formats}
-        modules={modules}
-        theme="snow"
-        value={postContent}
-        onChange={handleContentChange}
-      />
+    <section className="rounded-2xl border border-default-200 bg-content1 p-4 shadow-sm">
+      {/* Author row */}
+      <div className="flex items-center gap-3">
+        <Avatar
+          className="h-10 w-10 shrink-0"
+          name={user?.name}
+          src={user?.photo}
+        />
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-bold leading-tight">
+            {user?.name || "Create a post"}
+          </p>
+          <p className="text-xs text-default-500">
+            Share something with the group…
+          </p>
+        </div>
+      </div>
+
+      {/* Editor: toolbar scrolls sideways instead of overflowing on mobile,
+          and Quill's snow chrome is re-tinted with theme tokens for dark mode. */}
+      <div className="mt-3 overflow-hidden rounded-xl border border-default-200 bg-background focus-within:border-sky-500 [&_.ql-container.ql-snow]:border-0 [&_.ql-editor.ql-blank::before]:not-italic [&_.ql-editor.ql-blank::before]:text-default-400 [&_.ql-editor]:min-h-[96px] [&_.ql-editor]:text-[15px] [&_.ql-editor]:leading-relaxed [&_.ql-snow_.ql-fill]:fill-default-500 [&_.ql-snow_.ql-picker-options]:border-default-200 [&_.ql-snow_.ql-picker-options]:bg-content1 [&_.ql-snow_.ql-picker]:text-default-500 [&_.ql-snow_.ql-stroke]:stroke-default-500 [&_.ql-toolbar.ql-snow]:border-0 [&_.ql-toolbar.ql-snow]:border-b [&_.ql-toolbar.ql-snow]:border-default-200 [&_.ql-toolbar]:flex [&_.ql-toolbar]:overflow-x-auto [&_.ql-toolbar]:whitespace-nowrap [&_.ql-toolbar]:[scrollbar-width:none] [&_.ql-toolbar::-webkit-scrollbar]:hidden [&_.ql-formats]:shrink-0">
+        <ReactQuill
+          formats={formats}
+          modules={modules}
+          placeholder="What's cooking?"
+          theme="snow"
+          value={postContent}
+          onChange={handleContentChange}
+        />
+      </div>
+
       {showPoll && (
         <div className="mt-3 space-y-2">
           {pollOptions.map((opt, i) => (
             <input
               key={i}
-              value={opt}
-              onChange={(e) => setPollOptions(pollOptions.map((o, j) => (j === i ? e.target.value : o)))}
+              className="w-full rounded-xl border border-default-200 bg-default-50 px-4 py-2.5 text-[15px] outline-none transition placeholder:text-default-400 focus:border-sky-500 focus:bg-background"
               placeholder={`Choice ${i + 1}`}
-              className="w-full rounded-full border border-default-300 bg-transparent px-4 py-2 outline-none focus:border-sky-500"
+              value={opt}
+              onChange={(e) =>
+                setPollOptions(
+                  pollOptions.map((o, j) => (j === i ? e.target.value : o))
+                )
+              }
             />
           ))}
           {pollOptions.length < 4 && (
-            <button type="button" onClick={() => setPollOptions([...pollOptions, ""])} className="text-sky-500 text-sm font-semibold">
+            <button
+              className="text-sm font-semibold text-sky-500 transition hover:text-sky-600"
+              type="button"
+              onClick={() => setPollOptions([...pollOptions, ""])}
+            >
               + Add choice
             </button>
           )}
         </div>
       )}
-      <div className="flex justify-between items-center mt-4 gap-4">
+
+      {previewImage && (
+        <div className="relative mt-3 overflow-hidden rounded-xl border border-default-200">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            alt="Uploaded preview"
+            className="max-h-72 w-full object-cover"
+            src={previewImage}
+          />
+          <button
+            aria-label="Remove image"
+            className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md transition hover:bg-black/80 active:scale-95"
+            type="button"
+            onClick={removeImage}
+          >
+            <IoClose size={18} />
+          </button>
+        </div>
+      )}
+
+      {/* Action row */}
+      <div className="mt-3 flex items-center gap-2">
         <button
+          aria-pressed={showPoll}
+          className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition active:scale-95 ${
+            showPoll
+              ? "bg-sky-500 text-white"
+              : "bg-default-100 text-default-700 hover:bg-default-200"
+          }`}
           type="button"
           onClick={() => setShowPoll(!showPoll)}
-          className={`rounded-full px-3 py-1.5 text-sm font-semibold ${showPoll ? "bg-sky-500 text-white" : "bg-default-100"}`}
         >
-          📊 Poll
+          <IoBarChartOutline size={17} />
+          Poll
         </button>
-        <div className="parent-div size-10 flex items-center justify-center transition-transform duration-300 hover:scale-110 relative">
-          <div className="absolute flex flex-col items-center">
-            <Image
-              alt="File Icon"
-              height={30}
-              src="https://res.cloudinary.com/dyalzfwd4/image/upload/v1734975521/photo_wvubrf.png"
-              width={30}
-            />
-            <span className="block text-gray-500 font-semibold" />
-          </div>
+        <label
+          className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold transition active:scale-95 ${
+            image
+              ? "bg-sky-500/15 text-sky-600 dark:text-sky-400"
+              : "bg-default-100 text-default-700 hover:bg-default-200"
+          }`}
+        >
+          <IoImageOutline size={17} />
+          Photo
           <input
             accept="image/*"
-            className="h-full w-full bg-red-500 opacity-0 cursor-pointer relative z-10"
+            className="hidden"
             type="file"
             onChange={handleImageChange}
           />
-        </div>
+        </label>
         <button
-          className={`px-4 py-2 text-white rounded-md transition-colors duration-300 ${
-            isLoading
-              ? "bg-blue-400 cursor-not-allowed"
-              : "bg-blue-500 hover:bg-blue-600"
-          }`}
+          className="ml-auto flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
           disabled={isLoading}
+          type="button"
           onClick={handleSubmit}
         >
+          <IoPaperPlane size={15} />
           {isLoading ? "Posting..." : "Post"}
         </button>
       </div>
-      {previewImage && (
-        <div className="mt-4">
-          <p className="text-gray-400">Image Preview:</p>
-          <Image
-            alt="Uploaded preview"
-            className="mt-2 max-h-64 rounded-lg"
-            src={previewImage}
-          />
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

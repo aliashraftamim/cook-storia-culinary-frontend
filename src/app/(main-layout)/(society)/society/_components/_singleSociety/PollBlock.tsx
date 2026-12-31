@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { IoShareOutline } from "react-icons/io5";
+import {
+  IoBarChartOutline,
+  IoCheckmarkCircle,
+  IoShareOutline,
+} from "react-icons/io5";
 import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
@@ -36,33 +40,62 @@ export default function PollBlock({ post }: { post: any }) {
   };
 
   return (
-    <div className="mt-3 space-y-2">
-      {post.pollOptions.map((option: string, i: number) => {
-        const count = votes.filter((v) => v.optionIndex === i).length;
-        const pct = total ? Math.round((count / total) * 100) : 0;
-        const mine = myVote === i;
-        return (
-          <button
-            key={i}
-            onClick={() => vote(i)}
-            className={`relative w-full text-left rounded-full border px-4 py-2.5 overflow-hidden transition active:scale-[0.99] ${
-              mine ? "border-sky-500 font-bold" : "border-default-300 hover:border-sky-500"
-            }`}
-          >
-            {myVote !== undefined && (
-              <span
-                className={`absolute inset-y-0 left-0 ${mine ? "bg-sky-500/25" : "bg-default-200/60"}`}
-                style={{ width: `${pct}%` }}
-              />
-            )}
-            <span className="relative flex justify-between">
-              <span>{option} {mine ? "✓" : ""}</span>
-              {myVote !== undefined && <span>{pct}%</span>}
-            </span>
-          </button>
-        );
-      })}
-      <p className="text-sm text-default-500">{total} votes</p>
+    <div className="mt-3">
+      <p className="flex items-center gap-1.5 text-sm font-bold text-default-600">
+        <IoBarChartOutline className="text-sky-500" size={16} />
+        Poll
+      </p>
+      <div className="mt-2 space-y-2">
+        {post.pollOptions.map((option: string, i: number) => {
+          const count = votes.filter((v) => v.optionIndex === i).length;
+          const pct = total ? Math.round((count / total) * 100) : 0;
+          const mine = myVote === i;
+          return (
+            <button
+              key={i}
+              aria-pressed={mine}
+              className={`relative w-full overflow-hidden rounded-xl border px-4 py-3 text-left text-[15px] transition active:scale-[0.99] ${
+                mine
+                  ? "border-sky-500 font-bold"
+                  : "border-default-200 hover:border-sky-500"
+              }`}
+              type="button"
+              onClick={() => vote(i)}
+            >
+              {myVote !== undefined && (
+                <span
+                  className={`absolute inset-y-0 left-0 transition-all duration-500 ${
+                    mine ? "bg-sky-500/25" : "bg-default-200/60"
+                  }`}
+                  style={{ width: `${pct}%` }}
+                />
+              )}
+              <span className="relative flex items-center justify-between gap-3">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="break-words">{option}</span>
+                  {mine && (
+                    <IoCheckmarkCircle
+                      className="shrink-0 text-sky-500"
+                      size={17}
+                    />
+                  )}
+                </span>
+                {myVote !== undefined && (
+                  <span className="shrink-0 font-bold tabular-nums">
+                    {pct}%
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-default-500">
+        {total} vote{total === 1 ? "" : "s"}
+        {myVote !== undefined
+          ? " · Tap another option to change your vote"
+          : " · Tap an option to vote"}
+      </p>
     </div>
   );
 }
@@ -79,7 +112,12 @@ export function SharePostButton({ post }: { post: any }) {
     } catch {}
   };
   return (
-    <button onClick={share} className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold transition active:scale-110" aria-label="Share">
+    <button
+      aria-label="Share post"
+      className="ml-auto flex items-center gap-1.5 rounded-full bg-default-100 px-3.5 py-1.5 text-sm font-semibold text-default-700 transition hover:bg-default-200 active:scale-95"
+      type="button"
+      onClick={share}
+    >
       <IoShareOutline size={17} /> Share
     </button>
   );
