@@ -136,7 +136,7 @@ export function useOpinion(
         const saved = await addCommentRequest(postId, text.trim());
         setSummary((s) => ({
           ...s,
-          comments: s.comments.map((c) => (c._id === tempId ? saved : c)),
+          comments: s.comments.map((c) => (c._id === tempId && saved?._id ? saved : c)),
         }));
         return true;
       } catch {

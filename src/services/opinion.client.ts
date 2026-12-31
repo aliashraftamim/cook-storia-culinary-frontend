@@ -61,12 +61,9 @@ export async function fetchOpinionSummary(postId: string, userId?: string): Prom
 }
 
 export async function toggleVoteRequest(postId: string, vote: 1 | -1) {
-  const { data }: any = await nexiosInstance.post(
-    "/user-opinion/vote",
-    { postId, vote },
-    { headers: await authHeaders() }
-  );
-  return data?.data as { myVote: 1 | -1 | 0; upVotes: number; downVotes: number };
+  return (await apiFetch("/user-opinion/vote", "POST", { postId, vote })) as {
+    myVote: 1 | -1 | 0; upVotes: number; downVotes: number;
+  };
 }
 
 export async function fetchComments(postId: string) {
@@ -75,12 +72,7 @@ export async function fetchComments(postId: string) {
 }
 
 export async function addCommentRequest(postId: string, text: string) {
-  const { data }: any = await nexiosInstance.post(
-    "/user-opinion/comments",
-    { postId, text },
-    { headers: await authHeaders() }
-  );
-  return data?.data as OpinionComment;
+  return (await apiFetch("/user-opinion/comments", "POST", { postId, text })) as OpinionComment;
 }
 
 async function apiFetch(path: string, method: string, body?: unknown) {
@@ -105,21 +97,13 @@ export async function deleteCommentRequest(id: string) {
 export async function fetchMyVotes(postIds: string[]) {
   const headers = await authHeaders();
   if (!("Authorization" in headers)) return { votes: {}, reposts: {} };
-  const { data }: any = await nexiosInstance.post(
-    "/user-opinion/my-votes",
-    { postIds },
-    { headers }
-  );
-  return data?.data ?? { votes: {}, reposts: {} };
+  return (await apiFetch("/user-opinion/my-votes", "POST", { postIds })) ?? { votes: {}, reposts: {} };
 }
 
 export async function toggleRepostRequest(postId: string) {
-  const { data }: any = await nexiosInstance.post(
-    "/user-opinion/repost",
-    { postId },
-    { headers: await authHeaders() }
-  );
-  return data?.data as { reposted: boolean; repostsCount: number };
+  return (await apiFetch("/user-opinion/repost", "POST", { postId })) as {
+    reposted: boolean; repostsCount: number;
+  };
 }
 
 export async function rateRequest(postId: string, rate: number) {
