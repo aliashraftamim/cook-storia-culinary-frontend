@@ -1,5 +1,7 @@
 import nexiosInstance from "@/src/config/nexios.instance";
 
+import { authHeaders } from "./authHeaders";
+
 export interface OpinionComment {
   _id: string;
   text: string;
@@ -39,19 +41,6 @@ export const emptySummary: OpinionSummary = {
   repostsCount: 0,
   reposted: false,
 };
-
-let tokenCache: string | null = null;
-async function authHeaders(): Promise<Record<string, string>> {
-  if (!tokenCache) {
-    try {
-      const res = await fetch("/api/access-token", { cache: "no-store" });
-      tokenCache = (await res.json())?.token || null;
-    } catch {
-      tokenCache = null;
-    }
-  }
-  return tokenCache ? { Authorization: tokenCache } : {};
-}
 
 export async function fetchOpinionSummary(postId: string, userId?: string): Promise<OpinionSummary> {
   const { data }: any = await nexiosInstance.get(

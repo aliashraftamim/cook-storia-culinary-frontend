@@ -30,6 +30,8 @@ export const CATEGORY_EMOJI: Record<string, string> = {
 export const DELIVERY_FEE = 60; // ৳ flat; free above ৳1000 (mirrors backend)
 export const FREE_DELIVERY_ABOVE = 1000;
 export const MIN_ORDER = 100;
+/** Per-item quantity cap (mirrors backend placeOrder qty max). */
+export const MAX_QTY = 50;
 
 /**
  * Offline fallback catalogue — used ONLY when the marketplace API is
@@ -221,9 +223,20 @@ const write = (key: string, value: unknown) => {
 };
 
 export const CART_CHANGED_EVENT = "cookstoria-cart-changed";
-export const loadCart = (): CartItem[] => read<CartItem[]>(CART_KEY, []);
+const clampCart = (cart: CartItem[]): CartItem[] =>
+  cart
+    .map((i) => ({
+      ...i,
+      qty: Math.min(
+        MAX_QTY,
+        i.food.stock != null ? i.food.stock : MAX_QTY,
+        Math.max(0, Math.floor(i.qty) || 0)
+      ),
+    }))
+    .filter((i) => i.qty > 0);
+export const loadCart = (): CartItem[] => clampCart(read<CartItem[]>(CART_KEY, []));
 export const saveCart = (cart: CartItem[]) => {
-  write(CART_KEY, cart);
+  write(CART_KEY, clampCart(cart));
   if (typeof window !== "undefined")
     window.dispatchEvent(new CustomEvent(CART_CHANGED_EVENT));
 };

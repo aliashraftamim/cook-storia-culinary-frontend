@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 
 import { useUser } from "@/src/context/user.provider";
+import { normalizeId } from "@/src/lib/ids";
 import { authHeaders } from "@/src/services/authHeaders";
 
 /** Poll with live percentages + share, for society posts. */
@@ -102,14 +103,19 @@ export default function PollBlock({ post }: { post: any }) {
 
 export function SharePostButton({ post }: { post: any }) {
   const share = async () => {
-    const url = `${window.location.origin}/society/${post.societyId}`;
+    const societyId = normalizeId(post.societyId);
+    const url = societyId
+      ? `${window.location.origin}/society/${societyId}`
+      : window.location.href;
     try {
       if (navigator.share) await navigator.share({ title: "Savoria Society", url });
       else {
         await navigator.clipboard.writeText(url);
         toast.success("Link copied");
       }
-    } catch {}
+    } catch (e: any) {
+      if (e?.name !== "AbortError") toast.error("Could not share this post");
+    }
   };
   return (
     <button

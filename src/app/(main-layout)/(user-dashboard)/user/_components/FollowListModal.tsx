@@ -10,11 +10,13 @@ import {
 } from "@nextui-org/modal";
 import { ScrollShadow } from "@nextui-org/scroll-shadow";
 import { Spinner } from "@nextui-org/spinner";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IoSearchOutline } from "react-icons/io5";
 
 import { useUser } from "@/src/context/user.provider";
 import {
+  FOLLOW_CHANGED_EVENT,
+  FollowChangedDetail,
   FollowUser,
   getFollowers,
   getFollowing,
@@ -49,9 +51,15 @@ export default function FollowListModal({
   const [search, setSearch] = useState("");
 
   const title = kind === "followers" ? "Followers" : "Following";
+  // Monotonic request id: only the latest load may write state, so a
+  // slow earlier fetch (kind/profile switch, reopen) can't overwrite
+  // fresher data.
+  const requestSeq = useRef(0);
 
   const load = useCallback(async () => {
     if (!profileUserId) return;
+    const seq = ++requestSeq.current;
+    const isStale = () => seq !== requestSeq.current;
 
     setIsLoading(true);
     setError(null);
@@ -67,6 +75,7 @@ export default function FollowListModal({
           ? (data as Awaited<ReturnType<typeof getFollowers>>).followers
           : (data as Awaited<ReturnType<typeof getFollowing>>).following;
 
+      if (isStale()) return;
       setUsers(list ?? []);
 
       // Default data for new/small accounts: suggest chefs to follow so
@@ -81,19 +90,22 @@ export default function FollowListModal({
           const { suggestions: suggested } = await getFollowSuggestions();
           const listedIds = new Set((list ?? []).map((u) => u._id));
 
-          setSuggestions(
-            (suggested ?? []).filter((u) => !listedIds.has(u._id))
-          );
+          if (!isStale()) {
+            setSuggestions(
+              (suggested ?? []).filter((u) => !listedIds.has(u._id))
+            );
+          }
         } catch {
           // Suggestions are a bonus; never block the list on them.
-          setSuggestions([]);
+          if (!isStale()) setSuggestions([]);
         }
       }
     } catch (err: any) {
+      if (isStale()) return;
       setUsers([]);
       setError(err?.message || `Failed to load ${title.toLowerCase()}.`);
     } finally {
-      setIsLoading(false);
+      if (!isStale()) setIsLoading(false);
     }
   }, [kind, profileUserId, title]);
 
@@ -102,8 +114,47 @@ export default function FollowListModal({
     if (isOpen) {
       setSearch("");
       load();
+    } else {
+      // Invalidate any in-flight load so it can't repopulate a
+      // closed/reopened modal with stale data.
+      requestSeq.current += 1;
     }
   }, [isOpen, load]);
+
+  // Reflect follow/unfollow done inside the modal immediately:
+  // update the row's state, and when viewing your own Following list,
+  // an unfollowed user leaves the list (header count follows).
+  useEffect(() => {
+    if (!isOpen) return;
+    const onFollowChanged = (event: Event) => {
+      const detail = (event as CustomEvent<FollowChangedDetail>).detail;
+      if (!detail?.targetId) return;
+      const isOwnFollowingList =
+        kind === "following" &&
+        !!currentUser &&
+        String((currentUser as any).id ?? (currentUser as any)._id) ===
+          String(profileUserId);
+      setUsers((prev) =>
+        isOwnFollowingList && !detail.isFollowing
+          ? prev.filter((u) => u._id !== detail.targetId)
+          : prev.map((u) =>
+              u._id === detail.targetId
+                ? { ...u, isFollowing: detail.isFollowing }
+                : u
+            )
+      );
+      setSuggestions((prev) =>
+        prev.map((u) =>
+          u._id === detail.targetId
+            ? { ...u, isFollowing: detail.isFollowing }
+            : u
+        )
+      );
+    };
+    window.addEventListener(FOLLOW_CHANGED_EVENT, onFollowChanged);
+    return () =>
+      window.removeEventListener(FOLLOW_CHANGED_EVENT, onFollowChanged);
+  }, [isOpen, kind, currentUser, profileUserId]);
 
   const matchesSearch = useCallback(
     (user: FollowUser) => {

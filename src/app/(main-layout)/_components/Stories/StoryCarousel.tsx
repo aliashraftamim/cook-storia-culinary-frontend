@@ -26,7 +26,21 @@ export function StoryCarousel() {
     (async () => {
       try {
         const { data }: any = await nexiosInstance.get("/story");
-        if (alive && data?.success) setStories(data.data ?? []);
+        if (alive && data?.success) {
+          const valid = (Array.isArray(data.data) ? data.data : []).filter(
+            (story: any) =>
+              Array.isArray(story?.images) &&
+              story.images.some((img: any) => typeof img === "string" && img)
+          );
+          setStories(
+            valid.map((story: any) => ({
+              ...story,
+              images: story.images.filter(
+                (img: any) => typeof img === "string" && img
+              ),
+            }))
+          );
+        }
       } catch {
       } finally {
         if (alive) setLoading(false);
@@ -89,6 +103,9 @@ export function StoryCarousel() {
   if (loading) return <StorySkeleton />;
 
   const current = openIndex !== null ? stories[openIndex] : null;
+  const currentImages: string[] = Array.isArray(current?.images)
+    ? current.images
+    : [];
 
   return (
     <>
@@ -113,24 +130,24 @@ export function StoryCarousel() {
               </span>
             </span>
             <span className="text-xs max-w-[68px] truncate">
-              {story.user?.username?.split(" ")[0]}
+              {story.user?.username?.split(" ")[0] || "Chef"}
             </span>
           </button>
         ))}
       </div>
 
-      {current && (
+      {current && currentImages.length > 0 && (
         <div className="fixed inset-0 z-[100] bg-black flex items-center justify-center" role="dialog" aria-label="Story">
           <div className="relative w-full max-w-[420px] h-full sm:h-[92vh] sm:rounded-2xl overflow-hidden bg-neutral-900">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={current.images[imageIndex]}
-              alt={current.user?.username}
+              src={currentImages[imageIndex]}
+              alt={current.user?.username || "Story"}
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/60 to-transparent" />
             <div className="absolute top-3 inset-x-3 flex gap-1.5">
-              {current.images.map((_: string, i: number) => (
+              {currentImages.map((_: string, i: number) => (
                 <span key={i} className="flex-1 h-[3px] rounded-full bg-white/30 overflow-hidden">
                   <span
                     className="block h-full bg-white rounded-full"
@@ -141,7 +158,7 @@ export function StoryCarousel() {
             </div>
             <div className="absolute top-6 left-3 flex items-center gap-2.5 text-white">
               <Avatar size="sm" src={current.user?.profilePicture} name={current.user?.username} />
-              <span className="font-bold text-sm">{current.user?.username}</span>
+              <span className="font-bold text-sm">{current.user?.username || "Savoria Chef"}</span>
             </div>
             <button onClick={close} aria-label="Close story" className="absolute top-5 right-3 text-white p-1">
               <IoClose size={26} />

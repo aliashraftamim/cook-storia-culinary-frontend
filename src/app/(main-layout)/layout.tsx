@@ -1,6 +1,5 @@
 /* eslint-disable no-undef */
 /* eslint-disable import/order */
-import Footer from "@/src/components/Shared/Footer/Footer";
 import { MobileBottomNav, MobileTopBar } from "@/src/components/Shared/MobileChrome";
 import { Navbar } from "@/src/components/Shared/navbar";
 import { fontSans } from "@/src/config/fonts";
@@ -56,9 +55,6 @@ export default async function MainLayout({
             <MainShell>{children}</MainShell>
           </div>
         </>
-      </div>
-      <div className="hidden lg:block">
-        <Footer />
       </div>
       <MobileBottomNav />
     </>

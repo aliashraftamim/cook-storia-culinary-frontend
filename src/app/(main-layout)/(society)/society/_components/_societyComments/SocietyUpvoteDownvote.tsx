@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { AiOutlineDislike, AiTwotoneDislike } from "react-icons/ai";
 import { IoHeart, IoHeartOutline } from "react-icons/io5";
 
+import { toast } from "sonner";
+
 import { useUser } from "@/src/context/user.provider";
+import { normalizeId } from "@/src/lib/ids";
 import {
   createOrUpdateUpvoteDownvote,
   getSocietyPostVotes,
@@ -37,10 +40,12 @@ const SocietyUpvoteDownvote = ({ post }: any) => {
   }, [user, post]);
 
   const getCurrentSocietyUser = async () => {
+    const societyId = normalizeId(post?.societyId);
+    if (!user?.id || !societyId) return;
     try {
       const result = await getCurrentSocietyUserByUserIdAndSocietyID(
-        post?.societyId,
-        user?.id
+        societyId,
+        user.id
       );
 
       if (result?.success) {
@@ -74,7 +79,10 @@ const SocietyUpvoteDownvote = ({ post }: any) => {
   };
 
   const handleVote = async (voteType: VoteType) => {
-    if (!post?._id || !currentUser?._id) return;
+    if (!post?._id) return;
+    if (!user?.id) return toast.error("Log in to vote");
+    if (!currentUser?._id)
+      return toast.error("Join this society to vote");
 
     const payload: IUpvoteDownvote = {
       postId: post._id,
@@ -82,12 +90,16 @@ const SocietyUpvoteDownvote = ({ post }: any) => {
       voteType,
     };
 
+    const prevVote = myVote;
     setMyVote(voteType);
     try {
-      await createOrUpdateUpvoteDownvote(payload);
+      const result: any = await createOrUpdateUpvoteDownvote(payload);
+      if (!result?.success) throw new Error(result?.message);
       fetchVotes();
     } catch (error) {
       console.error("Error while voting:", error);
+      setMyVote(prevVote);
+      toast.error("Vote failed — please try again");
       fetchVotes();
     }
   };

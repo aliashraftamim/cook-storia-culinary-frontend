@@ -25,7 +25,7 @@ import { toast } from "sonner";
 
 import { SearchIcon } from "@/src/components/icons";
 import nexiosInstance from "@/src/config/nexios.instance";
-import { getAllSociety } from "@/src/services/SocietyServices";
+import { authHeaders } from "@/src/services/authHeaders";
 
 import SocietyUpdateModal from "./_component/SocietyUpdateModal";
 import { columns, statusOptions } from "./_constents/manage-society.constant";
@@ -79,17 +79,20 @@ export default function ManageSociety() {
   useEffect(() => {
     const fetchSociety = async () => {
       try {
-        const { data }: any = await getAllSociety();
+        // Admin view includes blocked/deleted societies so they can be
+        // unblocked/retrieved (backend only honors this for admins).
+        const { data }: any = await nexiosInstance.get(
+          "/society?includeAll=true",
+          { headers: await authHeaders() }
+        );
 
-        if (data.length > 0) {
-          setLoading(false);
-          setSociety(data);
-        }
-        // if (data && typeof data === "object" && "data" in data) {
-        // } else {
-        //   setSociety([]);
+        if (!data?.success) throw new Error(data?.message);
+        setSociety(Array.isArray(data.data) ? data.data : []);
       } catch (error: any) {
-        toast.error("Error fetching society:", error);
+        toast.error(error?.message || "Failed to load societies");
+        setSociety([]);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -135,51 +138,52 @@ export default function ManageSociety() {
     });
   }, [sortDescriptor, items]);
 
-  const handlePublic = useCallback(async (societyId: string) => {
-    await nexiosInstance.put(`/society/update/${societyId}`, {
-      privacyType: "Public",
-    });
+  const runAction = useCallback(
+    async (societyId: string, payload: any, successMsg: string) => {
+      try {
+        const { data }: any = await nexiosInstance.put(
+          `/society/update/${societyId}`,
+          payload,
+          { headers: await authHeaders() }
+        );
 
-    setLoading(true);
-  }, []);
-
-  const handlePrivate = useCallback(async (societyId: string) => {
-    await nexiosInstance.put(`/society/update/${societyId}`, {
-      privacyType: "Private",
-    });
-
-    setLoading(true);
-  }, []);
-  const handleIsBlocked = useCallback(async (societyId: string) => {
-    await nexiosInstance.put(`/society/update/${societyId}`, {
-      isBlocked: true,
-    });
-
-    setLoading(true);
-  }, []);
-  const handleIsUnBlocked = useCallback(async (societyId: string) => {
-    await nexiosInstance.put(`/society/update/${societyId}`, {
-      isBlocked: false,
-    });
-
-    setLoading(true);
-  }, []);
-
-  const handleDelete = useCallback(async (societyId: string) => {
-    if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return;
-    await nexiosInstance.put(`/society/update/${societyId}`, {
-      isDeleted: true,
-    });
-
-    setLoading(true);
-  }, []);
-  const handleRetrive = useCallback(async (societyId: string) => {
-    await nexiosInstance.put(`/society/update/${societyId}`, {
-      isDeleted: false,
-    });
-
-    setLoading(true);
-  }, []);
+        if (!data?.success) throw new Error(data?.message);
+        toast.success(successMsg);
+        setLoading(true);
+      } catch (error: any) {
+        toast.error(error?.message || "Action failed — please try again");
+      }
+    },
+    []
+  );
+  const handlePublic = useCallback(
+    (id: string) => runAction(id, { privacyType: "Public" }, "Society is now public"),
+    [runAction]
+  );
+  const handlePrivate = useCallback(
+    (id: string) => runAction(id, { privacyType: "Private" }, "Society is now private"),
+    [runAction]
+  );
+  const handleIsBlocked = useCallback(
+    (id: string) => runAction(id, { isBlocked: true }, "Society blocked"),
+    [runAction]
+  );
+  const handleIsUnBlocked = useCallback(
+    (id: string) => runAction(id, { isBlocked: false }, "Society unblocked"),
+    [runAction]
+  );
+  const handleDelete = useCallback(
+    (id: string) => {
+      if (!window.confirm("Are you sure you want to delete this? This cannot be undone."))
+        return;
+      runAction(id, { isDeleted: true }, "Society deleted");
+    },
+    [runAction]
+  );
+  const handleRetrive = useCallback(
+    (id: string) => runAction(id, { isDeleted: false }, "Society retrieved"),
+    [runAction]
+  );
 
   const renderCell = useCallback(
     (society: any, columnKey: any) => {
@@ -239,42 +243,39 @@ export default function ManageSociety() {
                   </Button>
                 </DropdownTrigger>
                 <DropdownMenu>
-                  <DropdownItem key={society?._id}>
-                    {/* <SocietyUpdateModal /> */}
-                  </DropdownItem>
                   <DropdownItem
-                    key={society?._id}
+                    key={`public-${society?._id}`}
                     onClick={() => handlePublic(society?._id)}
                   >
                     Public
                   </DropdownItem>
                   <DropdownItem
-                    key={society?._id}
+                    key={`private-${society?._id}`}
                     onClick={() => handlePrivate(society?._id)}
                   >
                     Private
                   </DropdownItem>
 
                   <DropdownItem
-                    key={society?._id}
+                    key={`block-${society?._id}`}
                     onClick={() => handleIsBlocked(society?._id)}
                   >
                     Block
                   </DropdownItem>
                   <DropdownItem
-                    key={society?._id}
+                    key={`unblock-${society?._id}`}
                     onClick={() => handleIsUnBlocked(society?._id)}
                   >
                     Unblock
                   </DropdownItem>
                   <DropdownItem
-                    key={society?._id}
+                    key={`delete-${society?._id}`}
                     onClick={() => handleDelete(society?._id)}
                   >
                     Delete
                   </DropdownItem>
                   <DropdownItem
-                    key={society?._id}
+                    key={`retrieve-${society?._id}`}
                     onClick={() => handleRetrive(society?._id)}
                   >
                     Retrieve Society
@@ -357,7 +358,7 @@ export default function ManageSociety() {
                 onSelectionChange={setVisibleColumns as any}
               >
                 {columns?.map((column, i) => (
-                  <DropdownItem key={column?.uid + i} className="capitalize">
+                  <DropdownItem key={column?.uid} className="capitalize">
                     {capitalize(column?.name)}
                   </DropdownItem>
                 ))}

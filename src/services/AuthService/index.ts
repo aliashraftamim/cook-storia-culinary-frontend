@@ -35,13 +35,24 @@ export const logoutUser = () => {
 export const getCurrentUser = async () => {
   const accessToken = cookies().get("accessToken")?.value;
 
-  let decodedToken = null;
+  if (!accessToken) return null;
 
-  if (accessToken) {
-    decodedToken = await jwtDecode(accessToken);
+  try {
+    const decodedToken: any = jwtDecode(accessToken);
+
+    // Expired (or malformed) tokens must not keep a session alive.
+    if (
+      !decodedToken ||
+      typeof decodedToken.exp !== "number" ||
+      decodedToken.exp * 1000 <= Date.now()
+    ) {
+      return null;
+    }
+
+    return decodedToken;
+  } catch {
+    return null;
   }
-
-  return decodedToken;
 };
 
 export const reGenerateNewAccessToken = async () => {

@@ -11,7 +11,7 @@ import { MdPassword } from "react-icons/md";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
-import { useUser } from "@/src/context/user.provider";
+import { authHeaders } from "@/src/services/authHeaders";
 import { IUserFormInfo } from "@/src/types/user";
 
 const CreateAdmin = () => {
@@ -22,33 +22,40 @@ const CreateAdmin = () => {
   const {
     handleSubmit,
     register,
-    formState: { errors },
+    reset,
+    formState: { errors, isSubmitting },
   } = useForm<IUserFormInfo>({
-    defaultValues: {
-      username: "Ali Ashraf Tamim",
-      email: "aliashraf@gmail.com",
-      password: "123456",
-      profilePicture:
-        "https://img.freepik.com/free-vector/illustration-user-avatar-icon_53876-5907.jpg?t=st=1727979695~exp=1727983295~hmac=175f5b9229e80fb758ee5f0ec8cc665bf84af6260a74ab6a86f67dec799ad8ef&w=740",
-    },
+    defaultValues: { username: "", email: "", password: "", profilePicture: "" },
   });
-  const { setIsUserLoading } = useUser();
-
+  
   const onSubmit: SubmitHandler<IUserFormInfo> = async (formData) => {
     try {
-      const { data }: any = await nexiosInstance.post("/user/create-user", {
-        ...formData,
-        role: "admin",
-      });
+      // Admin-only endpoint: creates a new admin, or promotes the existing
+      // account with this email. Public registration can never grant admin.
+      const { data }: any = await nexiosInstance.post(
+        "/user/create-admin",
+        {
+          username: formData.username?.trim() || undefined,
+          email: formData.email?.trim(),
+          password: formData.password || undefined,
+          profilePicture: formData.profilePicture?.trim() || undefined,
+        },
+        { headers: await authHeaders() }
+      );
 
-      if (data.success) {
-        setIsUserLoading(true);
-        toast.success("Registration successful!");
-      } else {
-        toast.error("Failed to register");
-      }
-    } catch (error) {
-      toast.error("An error occurred. Please try again.");
+      if (!data?.success) throw new Error(data?.message);
+      toast.success(
+        data?.data?.promoted
+          ? `${formData.email} is now an admin`
+          : "Admin account created"
+      );
+      reset();
+    } catch (error: any) {
+      toast.error(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Could not create admin — are you logged in as an admin?"
+      );
     }
   };
 
@@ -61,12 +68,16 @@ const CreateAdmin = () => {
         <h2 className="text-3xl font-bold text-center text-default-800">
           Create An Admin
         </h2>
+        <p className="text-center text-sm text-default-500">
+          Enter an existing user&apos;s email to promote them, or fill in
+          every field to create a new admin account.
+        </p>
 
         <Input
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="User Name"
-          placeholder="Drop your user name"
-          {...register("username", { required: "Username is required" })}
+          placeholder="New admin name (not needed to promote)"
+          {...register("username")}
           startContent={
             <LuUserPlus className="text-2xl text-gray-600 pointer-events-none flex-shrink-0" />
           }
@@ -80,7 +91,13 @@ const CreateAdmin = () => {
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="Email"
           placeholder="you@example.com"
-          {...register("email", { required: "Email is required" })}
+          {...register("email", {
+            required: "Email is required",
+            pattern: {
+              value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+              message: "Enter a valid email",
+            },
+          })}
           startContent={
             <IoMail className="text-2xl text-gray-600 pointer-events-none flex-shrink-0" />
           }
@@ -91,8 +108,11 @@ const CreateAdmin = () => {
         <Input
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="Password"
-          placeholder="Enter your password"
-          {...register("password", { required: "Password is required" })}
+          placeholder="Password for a new account"
+          {...register("password", {
+            validate: (v) =>
+              !v || v.length >= 6 || "Password must be at least 6 characters",
+          })}
           endContent={
             <button
               aria-label="toggle password visibility"
@@ -120,9 +140,7 @@ const CreateAdmin = () => {
           className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
           label="Profile URL"
           placeholder="image.com"
-          {...register("profilePicture", {
-            required: "Profile picture URL is required",
-          })}
+          {...register("profilePicture")}
           startContent={
             <div className="pointer-events-none flex items-center">
               <span className="text-default-400 text-small">https://</span>
@@ -137,10 +155,11 @@ const CreateAdmin = () => {
         <Button
           className="w-full text-white bg-black hover:bg-gray-800 transition-colors duration-300"
           color="primary"
+          isLoading={isSubmitting}
           type="submit"
           variant="shadow"
         >
-          Register
+          Create / promote admin
         </Button>
 
         <div className="text-center">

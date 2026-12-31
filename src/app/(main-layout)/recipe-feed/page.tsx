@@ -5,10 +5,11 @@ import { IoOptionsOutline, IoSearchOutline } from "react-icons/io5";
 
 import CardSkeleton from "@/src/components/Shared/Loader/CardSkeleton";
 import nexiosInstance from "@/src/config/nexios.instance";
+import { recipeCuisines } from "@/src/constent/recipe.constant";
 
 import PostCard from "../_components/PostCard/PostCard";
 
-const CUISINES = ["All", "Bangladeshi", "Italian", "American", "Chinese", "Indian", "Mexican", "Thai"];
+const CUISINES = ["All", ...recipeCuisines];
 
 const RecipeFeed = () => {
   const [recipes, setRecipes] = useState<any[]>([]);
@@ -18,15 +19,19 @@ const RecipeFeed = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [maxTime, setMaxTime] = useState("");
   const [sort, setSort] = useState("new");
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     const t = setTimeout(async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const params = new URLSearchParams({ isDeleted: "false", status: "publish" });
         if (search.trim()) params.set("searchTerm", search.trim());
-        if (cuisine !== "All") params.set("cuisineType", cuisine);
+        if (cuisine !== "All") params.set("cuisine", cuisine);
         const { data }: any = await nexiosInstance.get(`/recipe?${params}`);
+        if (!data?.success) throw new Error(data?.message);
         let list = data?.data ?? [];
         if (maxTime) list = list.filter((r: any) => (r.cookingTime ?? 999) <= Number(maxTime));
         if (sort === "liked") list = [...list].sort((a, b) => (b.upVote ?? 0) - (a.upVote ?? 0));
@@ -34,12 +39,13 @@ const RecipeFeed = () => {
         setRecipes(list);
       } catch {
         setRecipes([]);
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
     }, 350);
     return () => clearTimeout(t);
-  }, [search, cuisine, maxTime, sort]);
+  }, [search, cuisine, maxTime, sort, retryCount]);
 
   return (
     <div className="min-h-screen pb-24 lg:pb-8">
@@ -111,6 +117,18 @@ const RecipeFeed = () => {
 
       {loading ? (
         <CardSkeleton count={2} />
+      ) : loadError ? (
+        <div className="text-center px-8 pt-16">
+          <p className="text-4xl">🍽️</p>
+          <h2 className="text-xl font-extrabold mt-3">Couldn&apos;t load recipes</h2>
+          <p className="text-default-500 mt-1">Something went wrong. Please try again.</p>
+          <button
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="mt-4 rounded-full bg-sky-500 text-white font-bold px-5 py-2"
+          >
+            Try again
+          </button>
+        </div>
       ) : recipes.length === 0 ? (
         <div className="text-center px-8 pt-16">
           <p className="text-4xl">🍽️</p>

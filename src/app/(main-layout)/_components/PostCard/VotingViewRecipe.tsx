@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import {
   IoArrowDown,
   IoArrowUp,
@@ -22,14 +22,49 @@ interface IProps {
 const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
   const { summary, toggleVote, toggleRepost, ensureLoaded } = opinion;
   const [saved, setSaved] = useState(false);
+
+  // Saved recipes persist on this device (localStorage) — labelled as such.
+  useEffect(() => {
+    try {
+      const ids: string[] = JSON.parse(
+        localStorage.getItem("savoria-saved-recipes") ?? "[]"
+      );
+
+      setSaved(ids.includes(postId));
+    } catch {}
+  }, [postId]);
+
+  const toggleSaved = () => {
+    const next = !saved;
+
+    setSaved(next);
+    try {
+      const ids: string[] = JSON.parse(
+        localStorage.getItem("savoria-saved-recipes") ?? "[]"
+      );
+      const updated = next
+        ? Array.from(new Set(ids.concat(postId)))
+        : ids.filter((id) => id !== postId);
+
+      localStorage.setItem("savoria-saved-recipes", JSON.stringify(updated));
+      toast.success(next ? "Saved on this device" : "Removed from saved");
+    } catch {
+      setSaved(!next);
+      toast.error("Could not save on this device");
+    }
+  };
   const score = summary.upVotes - summary.downVotes;
 
   const share = async () => {
     const url = `${window.location.origin}/recipe-feed/${postId}`;
-    if (navigator.share) {
-      try { await navigator.share({ url }); } catch {}
-    } else {
-      await navigator.clipboard.writeText(url).catch(() => {});
+    try {
+      if (navigator.share) await navigator.share({ url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.success("Link copied");
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") toast.error("Could not share this recipe");
     }
   };
 
@@ -91,9 +126,11 @@ const VotingViewRecipe = ({ postId, isPremium, opinion }: IProps) => {
       </button>
 
       <button
-        onClick={() => setSaved(!saved)}
+        onClick={toggleSaved}
         className="rounded-full bg-default-100 p-2"
-        aria-label="Save"
+        aria-label={saved ? "Remove from saved on this device" : "Save on this device"}
+        aria-pressed={saved}
+        title="Save on this device"
       >
         {saved ? <IoBookmark size={18} className="text-sky-500" /> : <IoBookmarkOutline size={18} />}
       </button>

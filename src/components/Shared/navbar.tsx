@@ -7,6 +7,7 @@ import {
   Navbar as NextUINavbar,
 } from "@nextui-org/navbar";
 import Image from "next/image";
+import { IoChatbubbleOutline, IoSearchOutline } from "react-icons/io5";
 import NextLink from "next/link";
 
 import CSProfileDropDown from "../commonUi/CSProfileDropDown";
@@ -43,7 +44,23 @@ export const Navbar = () => {
         className="flex"
         justify="end"
       >
-        <NavbarItem className="flex gap-3 justify-end items-center h-full">
+        <NavbarItem className="flex gap-2 sm:gap-3 justify-end items-center h-full">
+          <NextLink
+            aria-label="Search recipes"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-default-600 transition hover:bg-default-100 hover:text-foreground"
+            href="/recipe-feed"
+            title="Search recipes"
+          >
+            <IoSearchOutline size={22} />
+          </NextLink>
+          <NextLink
+            aria-label="Messages"
+            className="flex h-10 w-10 items-center justify-center rounded-full text-default-600 transition hover:bg-default-100 hover:text-foreground"
+            href="/discus"
+            title="Messages"
+          >
+            <IoChatbubbleOutline size={22} />
+          </NextLink>
           <ThemeSwitch />
           <CSProfileDropDown />
         </NavbarItem>

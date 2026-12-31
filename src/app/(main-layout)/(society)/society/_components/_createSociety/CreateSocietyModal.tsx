@@ -14,9 +14,14 @@ import CreateSociety from "./CreateSociety";
 interface CreateSocietyModalProps {
   /** Extra trigger styling, e.g. a white pill when sitting on the gradient hero. */
   triggerClassName?: string;
+  /** Called after a society is created so the list can refresh. */
+  onCreated?: () => void;
 }
 
-const CreateSocietyModal = ({ triggerClassName = "" }: CreateSocietyModalProps) => {
+const CreateSocietyModal = ({
+  triggerClassName = "",
+  onCreated,
+}: CreateSocietyModalProps) => {
   return (
     <Modal>
       <ModalTrigger
@@ -28,7 +33,7 @@ const CreateSocietyModal = ({ triggerClassName = "" }: CreateSocietyModalProps) 
 
       <ModalBody className="min-h-0 w-full max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-content1 shadow-xl dark:bg-content1 sm:max-w-lg md:max-w-lg">
         <ModalContent className="min-h-0 p-0 md:p-0">
-          <CreateSociety />
+          <CreateSociety onCreated={onCreated} />
         </ModalContent>
       </ModalBody>
     </Modal>

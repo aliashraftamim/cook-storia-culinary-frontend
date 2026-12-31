@@ -8,9 +8,9 @@ import {
   IoChatbubbleOutline,
   IoHome,
   IoHomeOutline,
-  IoNotificationsOutline,
+  IoPeopleOutline,
   IoPersonOutline,
-  IoSearchOutline,
+  IoRestaurantOutline,
   IoSparkles,
 } from "react-icons/io5";
 
@@ -84,8 +84,8 @@ export const MobileBottomNav = () => {
   const pathname = usePathname();
   const items = [
     { href: "/", label: "Home", Icon: pathname === "/" ? IoHome : IoHomeOutline },
-    { href: "/recipe-feed", label: "Search", Icon: IoSearchOutline },
-    { href: "/society", label: "Notifications", Icon: IoNotificationsOutline },
+    { href: "/recipe-feed", label: "Recipes", Icon: IoRestaurantOutline },
+    { href: "/society", label: "Society", Icon: IoPeopleOutline },
     { href: "/discus", label: "Messages", Icon: IoChatbubbleOutline },
     { href: "/user", label: "Profile", Icon: IoPersonOutline },
   ];
@@ -105,11 +105,15 @@ export const MobileBottomNav = () => {
               key={href + label}
               href={href}
               aria-label={label}
-              className={`relative p-2 ${pathname === href ? "" : "text-default-600"}`}
+              aria-current={pathname === href ? "page" : undefined}
+              className={`relative flex flex-col items-center gap-0.5 px-2 py-1.5 ${
+                pathname === href ? "font-bold" : "text-default-600"
+              }`}
             >
-              <Icon size={27} />
+              <Icon size={25} />
+              <span className="text-[10px] leading-none">{label}</span>
               {label === "Home" && pathname === "/" && (
-                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-sky-500" />
+                <span className="absolute top-0.5 right-1.5 h-2 w-2 rounded-full bg-sky-500" />
               )}
             </Link>
           ))}

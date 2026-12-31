@@ -3,7 +3,9 @@
 import { Avatar } from "@nextui-org/avatar";
 import moment from "moment";
 import Link from "next/link";
+import { useState } from "react";
 import { IoEllipsisHorizontal, IoSparkles } from "react-icons/io5";
+import { toast } from "sonner";
 
 import { useOpinion } from "@/src/hooks/useOpinion";
 
@@ -12,6 +14,20 @@ import RecipeRatings from "./RecipeRatings";
 
 /** Reddit-style post: header, title, media, action bar, comments. */
 const PostCard = ({ recipe, myVote = 0, reposted = false }: any) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  const copyLink = async () => {
+    setMenuOpen(false);
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/recipe-feed/${recipe?._id}`
+      );
+      toast.success("Link copied");
+    } catch {
+      toast.error("Could not copy link");
+    }
+  };
   const opinion = useOpinion(recipe?._id, {
     lazy: true,
     initial: {
@@ -39,13 +55,51 @@ const PostCard = ({ recipe, myVote = 0, reposted = false }: any) => {
             <IoSparkles /> Premium
           </span>
         )}
-        <button className="ml-auto p-1 text-default-500" aria-label="More options">
-          <IoEllipsisHorizontal size={18} />
-        </button>
+        <span className="relative ml-auto">
+          <button
+            className="p-1 text-default-500"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            aria-label="More options"
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            <IoEllipsisHorizontal size={18} />
+          </button>
+          {menuOpen && (
+            <span
+              className="absolute right-0 top-full z-30 mt-1 block w-44 overflow-hidden rounded-xl border border-default-200 bg-content1 py-1 shadow-lg"
+              role="menu"
+            >
+              <Link
+                className="block px-4 py-2 text-sm font-medium hover:bg-default-100"
+                href={`/recipe-feed/${recipe?._id}`}
+                role="menuitem"
+                onClick={() => setMenuOpen(false)}
+              >
+                View recipe
+              </Link>
+              <button
+                className="block w-full px-4 py-2 text-left text-sm font-medium hover:bg-default-100"
+                role="menuitem"
+                type="button"
+                onClick={copyLink}
+              >
+                Copy link
+              </button>
+            </span>
+          )}
+        </span>
       </header>
 
       <p className="text-xs text-default-500 mt-1 ml-10">
-        u/{recipe?.user?.username}
+        {recipe?.user?._id ? (
+          <Link className="hover:underline" href={`/user/${recipe.user._id}`}>
+            u/{recipe?.user?.username}
+          </Link>
+        ) : (
+          <>u/{recipe?.user?.username}</>
+        )}
         {recipe?.user?.isPremium ? " · Pro chef" : ""}
       </p>
 
@@ -61,7 +115,7 @@ const PostCard = ({ recipe, myVote = 0, reposted = false }: any) => {
         )}
       </Link>
 
-      {recipe?.imageUrl && (
+      {recipe?.imageUrl && !imgError ? (
         <Link href={`/recipe-feed/${recipe?._id}`} className="block mt-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -69,7 +123,17 @@ const PostCard = ({ recipe, myVote = 0, reposted = false }: any) => {
             className="w-full aspect-video object-cover rounded-2xl border border-default-200"
             loading="lazy"
             src={recipe.imageUrl}
+            onError={() => setImgError(true)}
           />
+        </Link>
+      ) : (
+        <Link
+          aria-hidden
+          className="mt-2.5 flex aspect-video w-full items-center justify-center rounded-2xl border border-default-200 bg-gradient-to-br from-orange-400 via-rose-400 to-fuchsia-500 text-5xl"
+          href={`/recipe-feed/${recipe?._id}`}
+          tabIndex={-1}
+        >
+          🍲
         </Link>
       )}
 

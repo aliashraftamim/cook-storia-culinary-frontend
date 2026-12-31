@@ -1,37 +1,43 @@
-// "use server";
-
-import { error } from "console";
-
 import { NextRequest, NextResponse } from "next/server";
 
-// Server-only secret key. The NEXT_PUBLIC_ fallback exists only until the
-// variable is renamed to STRIPE_SECRET_KEY in Vercel; NEXT_PUBLIC_ values
-// can be exposed to the browser, so never add new secrets with that prefix.
-const stripe = require("stripe")(
-  process.env.STRIPE_SECRET_KEY || process.env.NEXT_PUBLIC_STRIPE_SECRETE_KEY
-);
-
+/**
+ * Creates a Stripe PaymentIntent for Premium membership.
+ * Server-only secret key; when it is not configured we return an honest
+ * 503 instead of crashing at module load / request time.
+ */
 export async function POST(req: NextRequest) {
+  const secretKey =
+    process.env.STRIPE_SECRET_KEY || process.env.NEXT_PUBLIC_STRIPE_SECRETE_KEY;
+
+  if (!secretKey) {
+    return NextResponse.json(
+      { error: "Card payments are not configured yet. No charge has been made." },
+      { status: 503 }
+    );
+  }
+
   try {
     const { amount } = await req.json();
+    const amountInCents = Math.round(Number(amount));
 
+    if (!Number.isFinite(amountInCents) || amountInCents <= 0) {
+      return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
+    }
+
+    const stripe = require("stripe")(secretKey);
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: amount,
+      amount: amountInCents,
       currency: "usd",
-      automatic_payment_methods: {
-        enabled: true,
-      },
+      automatic_payment_methods: { enabled: true },
+      metadata: { purpose: "savoria-premium" },
     });
 
-    const res = NextResponse.json({
-      clientSecret: paymentIntent.client_secret,
-    });
-
-    return res;
+    return NextResponse.json({ clientSecret: paymentIntent.client_secret });
   } catch (err: any) {
+    console.error("create-payment-intent failed:", err?.message || err);
     return NextResponse.json(
-      { error: `Internal Server Error ${error}` },
-      { status: 500 },
+      { error: "Couldn't start checkout. Please try again later." },
+      { status: 500 }
     );
   }
 }

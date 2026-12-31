@@ -2,7 +2,7 @@
 
 import { Avatar } from "@nextui-org/avatar";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IoPersonAddOutline } from "react-icons/io5";
 import { toast } from "sonner";
 
@@ -22,6 +22,36 @@ export default function SuggestedUsers({ users }: { users: FollowUser[] }) {
     Object.fromEntries(users.map((u) => [u._id, !!u.isFollowing]))
   );
   const [pending, setPending] = useState<Record<string, boolean>>({});
+  const [counts, setCounts] = useState<Record<string, number>>(() =>
+    Object.fromEntries(
+      users
+        .filter((u) => typeof u.followersCount === "number")
+        .map((u) => [u._id, u.followersCount as number])
+    )
+  );
+
+  // Stay in sync when the parent refetches/replaces the suggestions
+  // (new users, changed follow state/counts) instead of freezing the
+  // first render's props. In-flight optimistic toggles win.
+  useEffect(() => {
+    setFollowing((prev) => {
+      const next = { ...prev };
+      for (const u of users) {
+        if (!pending[u._id]) next[u._id] = !!u.isFollowing;
+      }
+      return next;
+    });
+    setCounts((prev) => {
+      const next = { ...prev };
+      for (const u of users) {
+        if (!pending[u._id] && typeof u.followersCount === "number") {
+          next[u._id] = u.followersCount;
+        }
+      }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [users]);
 
   if (users.length === 0) return null;
 
@@ -29,21 +59,34 @@ export default function SuggestedUsers({ users }: { users: FollowUser[] }) {
     if (pending[user._id]) return;
     const next = !following[user._id];
 
-    // Optimistic update, rolled back on error.
+    // Optimistic update (state + follower count), rolled back on error.
+    const bump = next ? 1 : -1;
     setFollowing((prev) => ({ ...prev, [user._id]: next }));
+    setCounts((prev) =>
+      user._id in prev
+        ? { ...prev, [user._id]: Math.max(0, prev[user._id] + bump) }
+        : prev
+    );
     setPending((prev) => ({ ...prev, [user._id]: true }));
     emitFollowChanged({ targetId: user._id, isFollowing: next });
 
     try {
-      if (next) {
-        await followUser(user._id);
-        toast.success(`Following ${user.username}`);
-      } else {
-        await unfollowUser(user._id);
-        toast.success(`Unfollowed ${user.username}`);
+      const result = next
+        ? await followUser(user._id)
+        : await unfollowUser(user._id);
+      if (typeof result?.followersCount === "number") {
+        setCounts((prev) => ({ ...prev, [user._id]: result.followersCount }));
       }
+      toast.success(
+        next ? `Following ${user.username}` : `Unfollowed ${user.username}`
+      );
     } catch (err: any) {
       setFollowing((prev) => ({ ...prev, [user._id]: !next }));
+      setCounts((prev) =>
+        user._id in prev
+          ? { ...prev, [user._id]: Math.max(0, prev[user._id] - bump) }
+          : prev
+      );
       emitFollowChanged({ targetId: user._id, isFollowing: !next });
       toast.error(err?.message || "Something went wrong. Please try again.");
     } finally {
@@ -92,10 +135,13 @@ export default function SuggestedUsers({ users }: { users: FollowUser[] }) {
               <p className="mt-0.5 line-clamp-2 min-h-[28px] text-[11px] leading-snug text-default-500">
                 {user.bio || "Home chef on Savoria"}
               </p>
-              {typeof user.followersCount === "number" && (
+              {typeof (counts[user._id] ?? user.followersCount) ===
+                "number" && (
                 <p className="mt-1 text-[11px] font-semibold text-default-500">
-                  {user.followersCount}{" "}
-                  {user.followersCount === 1 ? "follower" : "followers"}
+                  {counts[user._id] ?? user.followersCount}{" "}
+                  {(counts[user._id] ?? user.followersCount) === 1
+                    ? "follower"
+                    : "followers"}
                 </p>
               )}
               <button

@@ -57,6 +57,18 @@ const AdminDashboard = () => {
                 <strong className="text-default-900">Email:</strong>
                 {currentUser?.email}
               </p>
+              {loading ? (
+                <p className="text-default-500">Loading platform counts…</p>
+              ) : error ? (
+                <p className="text-danger">{error}</p>
+              ) : (
+                <p className="text-default-900">
+                  <strong>{userInfo?.user?.dataLength ?? "—"}</strong> users
+                  {" · "}
+                  <strong>{userInfo?.society?.length ?? "—"}</strong>{" "}
+                  societies
+                </p>
+              )}
             </div>
           </div>
 

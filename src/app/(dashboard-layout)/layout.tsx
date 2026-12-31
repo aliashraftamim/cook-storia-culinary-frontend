@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import { ReactNode } from "react";
 
 import AdminSideMenu from "@/src/components/AdminDashboard/AdminSideMenu";
+import DashboardMobileNav from "@/src/components/AdminDashboard/DashboardMobileNav";
 import { Navbar } from "@/src/components/Shared/navbar";
 import { fontSans } from "@/src/config/fonts";
 
@@ -29,14 +30,14 @@ const layout = ({ children }: { children: ReactNode }) => {
                 isEnabled={false}
                 offset={0}
               >
+                <DashboardMobileNav />
                 {children}
               </ScrollShadow>
             </div>
           </div>
         </>
       </div>
-      {/* <Footer /> */}
-    </>
+          </>
   );
 };
 

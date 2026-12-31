@@ -9,6 +9,7 @@ const ReactQuill = dynamic(() => import("react-quill"), { ssr: false });
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import {
@@ -26,6 +27,7 @@ import "react-quill/dist/quill.snow.css";
 import "./style/AddRecipe.css";
 
 const CreateRecipe = () => {
+  const router = useRouter();
   const [text, setText] = useState<string>("");
   const [quilData, setQuillData] = useState<any>({});
   const [quillError, setQuillError] = useState<string | null>(null);
@@ -51,6 +53,7 @@ const CreateRecipe = () => {
   const {
     register,
     handleSubmit,
+    reset,
     setValue,
     control,
     formState: { errors },
@@ -81,22 +84,39 @@ const CreateRecipe = () => {
     const formData = new FormData();
     const editorContents = quilData.instructions;
 
-    if (!editorContents) {
+    if (!editorContents?.trim()) {
       setQuillError("Instructions are required.");
+      toast.error("Instructions are required.");
 
       return;
     } else {
       setQuillError(null);
     }
 
-    const image = data.image[0];
+    const image: any = (data.image as any)?.[0];
 
-    // Ensure image is provided
     if (!image) {
-      console.error("Image is required.");
+      toast.error("Please add a recipe photo");
 
       return;
     }
+    if (!image.type?.startsWith("image/")) {
+      toast.error("Recipe photo must be an image file");
+
+      return;
+    }
+    if (image.size / (1024 * 1024) > 8) {
+      toast.error("Image size exceeds 8MB. Please upload a smaller file.");
+
+      return;
+    }
+    const toList = (value: any) =>
+      Array.isArray(value)
+        ? value
+        : String(value ?? "")
+            .split(",")
+            .map((item: string) => item.trim())
+            .filter(Boolean);
 
     const formDataForSubmit = {
       ...data,
@@ -104,16 +124,10 @@ const CreateRecipe = () => {
       cookingTime: Number(data.cookingTime),
       preparationTime: Number(data.preparationTime),
       servings: Number(data.servings),
-      ingredients: (data?.ingredients as any)
-        .split(",")
-        .map((item: string) => item.trim()),
-      tags: (data.tags as any)?.split(",").map((item: string) => item.trim()),
-      categories: (data.categories as any)
-        ?.split(",")
-        .map((item: string) => item.trim()),
-      dietaryRestrictions: (data.dietaryRestrictions as any)
-        ?.split(",")
-        .map((item: string) => item.trim()),
+      ingredients: toList(data?.ingredients),
+      tags: toList(data.tags),
+      categories: toList(data.categories),
+      dietaryRestrictions: toList(data.dietaryRestrictions),
       ...quilData,
     };
 
@@ -128,22 +142,24 @@ const CreateRecipe = () => {
           body: formData,
         }
       );
-      const responseData = await response.json();
+      const responseData = await response.json().catch(() => null);
 
-      if (responseData.success) {
-        setupUpdateLoading(false);
-        toast.success("Recipe created successfully!!");
+      if (!response.ok || !responseData?.success) {
+        throw new Error(responseData?.message || "Recipe post failed");
       }
-      if (!responseData.success) {
-        setupUpdateLoading(false);
-        toast.error("Recipe Post failed!", responseData?.message);
-      }
-      if (!response.ok) {
-        setupUpdateLoading(false);
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      setupUpdateLoading(false);
-    } catch (error) {
+      toast.success("Recipe created successfully!!");
+      reset();
+      setText("");
+      setQuillData({});
+      router.push(
+        responseData?.data?._id
+          ? `/recipe-feed/${responseData.data._id}`
+          : "/recipe-feed"
+      );
+      router.refresh();
+    } catch (error: any) {
+      toast.error(error?.message || "Recipe post failed — please try again");
+    } finally {
       setupUpdateLoading(false);
     }
   };
@@ -234,7 +250,7 @@ const CreateRecipe = () => {
                   onChange={field.onChange}
                 >
                   {timeMinutes.map((time, i) => (
-                    <SelectItem key={time + i} value={time}>
+                    <SelectItem key={time} value={time}>
                       {time}
                     </SelectItem>
                   ))}
@@ -264,7 +280,7 @@ const CreateRecipe = () => {
                   onChange={field.onChange}
                 >
                   {timeMinutes.map((time, i) => (
-                    <SelectItem key={time + i} value={time}>
+                    <SelectItem key={time} value={time}>
                       {time}
                     </SelectItem>
                   ))}
@@ -283,6 +299,7 @@ const CreateRecipe = () => {
           <div className="w-[100%]">
             <Input
               {...register("image", { required: "Image is required" })}
+              accept="image/*"
               className="border-gray-300 rounded-lg focus:border-black focus:ring-2 focus:ring-black"
               type="file"
             />
@@ -314,7 +331,7 @@ const CreateRecipe = () => {
                   onChange={field.onChange}
                 >
                   {ingredientsArr.map((item, i) => (
-                    <SelectItem key={item + i} value={item}>
+                    <SelectItem key={item} value={item}>
                       {item}
                     </SelectItem>
                   ))}
@@ -427,7 +444,7 @@ const CreateRecipe = () => {
                 onChange={field.onChange}
               >
                 {recipeCategories.map((category, i) => (
-                  <SelectItem key={category + i} value={category}>
+                  <SelectItem key={category} value={category}>
                     {category}
                   </SelectItem>
                 ))}
@@ -455,7 +472,7 @@ const CreateRecipe = () => {
                 onChange={field.onChange}
               >
                 {recipeTags.map((tag, i) => (
-                  <SelectItem key={tag + i} value={tag}>
+                  <SelectItem key={tag} value={tag}>
                     {tag}
                   </SelectItem>
                 ))}
@@ -483,7 +500,7 @@ const CreateRecipe = () => {
                 onChange={field.onChange}
               >
                 {dietaryRestrictions.map((restriction, i) => (
-                  <SelectItem key={restriction + i} value={restriction}>
+                  <SelectItem key={restriction} value={restriction}>
                     {restriction}
                   </SelectItem>
                 ))}
@@ -510,7 +527,7 @@ const CreateRecipe = () => {
                 onChange={field.onChange}
               >
                 {recipeCuisines.map((restriction, i) => (
-                  <SelectItem key={restriction + i} value={restriction}>
+                  <SelectItem key={restriction} value={restriction}>
                     {restriction}
                   </SelectItem>
                 ))}

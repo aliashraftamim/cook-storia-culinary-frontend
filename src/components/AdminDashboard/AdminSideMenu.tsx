@@ -135,8 +135,8 @@ const AdminSideMenu = () => {
           {/* Admin navs */}
           {currentUser?.role === "admin" && (
             <div className="mt-10 flex flex-col gap-2">
-              {adminPages.map((page, i) => (
-                <div key={page.href + i}>
+              {adminPages.map((page) => (
+                <div key={page.href}>
                   <Link
                     className="text-default-600 flex items-center"
                     href={page.href}

@@ -16,6 +16,8 @@ import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
 import { useUser } from "@/src/context/user.provider";
+import { normalizeId } from "@/src/lib/ids";
+import { authHeaders } from "@/src/services/authHeaders";
 import { connectSociety } from "@/src/services/SocietyServices";
 import { ILogInUser } from "@/src/types/user";
 
@@ -38,22 +40,36 @@ export default function GroupPage({ params }: any) {
 
   // Find the current member
   const currentMember = members.find(
-    (member) => member?.userId?._id === user?.id
+    (member) => normalizeId(member?.userId) === user?.id
   );
-  const isAdmin = !!user?.id && society?.admin?._id === user.id;
+  const isAdmin = !!user?.id && normalizeId(society?.admin) === user.id;
   const isPrivate = /private/i.test(society?.privacyType || "");
+  const canViewContent = !isPrivate || !!currentMember || isAdmin;
+  const memberCount = society?.memberCount ?? members.length;
 
   const fetchSociety = useCallback(async () => {
+    setError(null);
     try {
+      const headers = await authHeaders();
       const { data: society }: any = await nexiosInstance.get(
-        `/society/single/${params.id}`
-      );
-      const { data: societyMember }: any = await nexiosInstance.get(
-        `/society-member/single/${params?.id}`
+        `/society/single/${params.id}`,
+        { headers }
       );
 
-      setSociety(society?.data);
-      setMembers(societyMember?.data || []);
+      if (!society?.data) throw new Error("Society not found");
+      setSociety(society.data);
+      // Members of a private society are hidden from non-members (403) —
+      // that must not take down the whole page / gate screen.
+      try {
+        const { data: societyMember }: any = await nexiosInstance.get(
+          `/society-member/single/${params?.id}`,
+          { headers }
+        );
+
+        setMembers(societyMember?.data || []);
+      } catch {
+        setMembers([]);
+      }
     } catch (err) {
       console.error("Error fetching society:", err);
       setError("Failed to fetch society information");
@@ -67,7 +83,13 @@ export default function GroupPage({ params }: any) {
   }, [fetchSociety]);
 
   const handleJoin = async () => {
-    if (!user?.id || joining) return;
+    if (!user?.id) return toast.error("Log in to join this society");
+    if (joining) return;
+    if (isPrivate && !isAdmin) {
+      toast.error("This is a private society — joining is by invitation only");
+
+      return;
+    }
     setJoining(true);
     try {
       const result = await connectSociety({
@@ -79,7 +101,7 @@ export default function GroupPage({ params }: any) {
         toast.success("Society connected!");
         await fetchSociety();
       } else {
-        toast.error("Society not connected!");
+        toast.error(result?.message || "Society not connected!");
       }
     } catch (err) {
       toast.error("Error connecting to society!");
@@ -118,12 +140,24 @@ export default function GroupPage({ params }: any) {
           />
           <p className="mt-3 font-bold">Couldn&apos;t load this society</p>
           <p className="mt-1 text-sm text-default-500">{error}</p>
-          <Link
-            className="mt-5 inline-block rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition active:scale-95"
-            href="/society"
-          >
-            Back to societies
-          </Link>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <button
+              className="rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-fuchsia-600 px-5 py-2 text-sm font-bold text-white shadow-sm transition active:scale-95"
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                fetchSociety();
+              }}
+            >
+              Try again
+            </button>
+            <Link
+              className="rounded-full border border-default-300 px-5 py-2 text-sm font-bold transition active:scale-95"
+              href="/society"
+            >
+              Back to societies
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -132,7 +166,7 @@ export default function GroupPage({ params }: any) {
   const tabs: { id: TabId; label: string; count?: number }[] = [
     { id: "posts", label: "Posts" },
     { id: "chat", label: "Group Chat" },
-    { id: "members", label: "Members", count: members.length },
+    { id: "members", label: "Members", count: memberCount },
     { id: "about", label: "About" },
   ];
 
@@ -182,7 +216,7 @@ export default function GroupPage({ params }: any) {
               type="button"
               onClick={handleJoin}
             >
-              {joining ? "Joining..." : "Join society"}
+              {joining ? "Joining..." : isPrivate ? "Private society" : "Join society"}
             </button>
           ) : null}
         </div>
@@ -202,7 +236,7 @@ export default function GroupPage({ params }: any) {
           </span>
           <span className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1 text-xs font-semibold">
             <IoPeopleOutline size={13} />
-            {members.length} member{members.length === 1 ? "" : "s"}
+            {memberCount} member{memberCount === 1 ? "" : "s"}
           </span>
           {adminChip}
         </div>
@@ -254,13 +288,36 @@ export default function GroupPage({ params }: any) {
 
         {/* Tab panels (only the active one mounts, as with NextUI Tabs) */}
         <div className="mt-4">
+          {!canViewContent && activeTab !== "about" ? (
+            <section className="rounded-2xl border border-default-200 bg-content1 px-6 py-12 text-center shadow-sm">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-default-100 text-default-500">
+                <IoLockClosedOutline size={26} />
+              </span>
+              <p className="mt-4 font-extrabold">This society is private</p>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-default-500">
+                Posts, chat and members are only visible to members.
+                Joining a private society is by invitation only.
+              </p>
+            </section>
+          ) : (
+            <>
           {activeTab === "posts" && (
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
               <div className="min-w-0 space-y-4">
-                <CreateSocietyPost
-                  currentSocietyMember={currentMember}
-                  societyId={params?.id}
-                />
+                {currentMember || isAdmin ? (
+                  <CreateSocietyPost
+                    currentSocietyMember={currentMember}
+                    societyId={params?.id}
+                  />
+                ) : (
+                  <section className="rounded-2xl border border-default-200 bg-content1 p-4 text-center shadow-sm">
+                    <p className="text-sm text-default-500">
+                      {user
+                        ? "Join this society to post and comment."
+                        : "Log in and join this society to post and comment."}
+                    </p>
+                  </section>
+                )}
                 <SocietyPost societyId={params?.id} />
               </div>
               <aside className="sticky top-36 hidden space-y-4 xl:block">
@@ -270,8 +327,8 @@ export default function GroupPage({ params }: any) {
                     {society?.description || "No description yet."}
                   </p>
                   <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-default-500">
-                    <IoPeopleOutline size={14} /> {members.length} member
-                    {members.length === 1 ? "" : "s"} ·{" "}
+                    <IoPeopleOutline size={14} /> {memberCount} member
+                    {memberCount === 1 ? "" : "s"} ·{" "}
                     <span className="capitalize">
                       {society?.privacyType || "Public"}
                     </span>
@@ -321,7 +378,7 @@ export default function GroupPage({ params }: any) {
           )}
 
           {activeTab === "chat" && (
-            <GroupChat memberCount={members.length} societyId={params?.id} />
+            <GroupChat memberCount={memberCount} societyId={params?.id} />
           )}
 
           {activeTab === "members" && (
@@ -354,7 +411,7 @@ export default function GroupPage({ params }: any) {
                     <IoPeopleOutline size={16} />
                     Members
                   </dt>
-                  <dd className="font-bold">{members.length}</dd>
+                  <dd className="font-bold">{memberCount}</dd>
                 </div>
                 {society?.createdAt && (
                   <div className="flex items-center justify-between gap-3">
@@ -389,6 +446,8 @@ export default function GroupPage({ params }: any) {
                 )}
               </dl>
             </section>
+          )}
+            </>
           )}
         </div>
       </div>

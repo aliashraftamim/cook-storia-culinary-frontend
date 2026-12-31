@@ -45,8 +45,13 @@ export default function UpdateProfileModal({
     setSize("4xl");
     onOpen();
   };
-  const [text, setText] = useState<string>("");
-  const [quilData, setQuillData] = useState<any>({});
+  const [text, setText] = useState<string>(
+    recipe?.htmlInstructions || recipe?.instructions || ""
+  );
+  const [quilData, setQuillData] = useState<any>({
+    htmlInstructions: recipe?.htmlInstructions || "",
+    instructions: recipe?.instructions || "",
+  });
   const { user: currentUser } = useUser();
 
   const {
@@ -57,8 +62,28 @@ export default function UpdateProfileModal({
     formState: { errors },
   } = useForm<IRecipeFormData>({
     defaultValues: {
-      title: recipe.title,
-      servings: recipe.servings,
+      title: recipe?.title ?? "",
+      servings: recipe?.servings,
+      preparationTime: recipe?.preparationTime
+        ? (String(recipe.preparationTime) as any)
+        : undefined,
+      cookingTime: recipe?.cookingTime
+        ? (String(recipe.cookingTime) as any)
+        : undefined,
+      ingredients: (recipe?.ingredients ?? []).join(",") as any,
+      categories: (recipe?.categories ?? []).join(",") as any,
+      tags: (recipe?.tags ?? []).join(",") as any,
+      dietaryRestrictions: (recipe?.dietaryRestrictions ?? []).join(
+        ","
+      ) as any,
+      cuisine: recipe?.cuisine ?? "",
+      instructions: recipe?.instructions ?? "",
+      nutritionFacts: {
+        calories: recipe?.nutritionFacts?.calories,
+        protein: recipe?.nutritionFacts?.protein,
+        fat: recipe?.nutritionFacts?.fat,
+        carbohydrates: recipe?.nutritionFacts?.carbohydrates,
+      },
     },
   });
 
@@ -83,36 +108,54 @@ export default function UpdateProfileModal({
 
   const onSubmit = async (data: IRecipeFormData) => {
     const formData = new FormData();
-    // const editorContents = quilData.instructions;
+    const image: any = (data.image as any)?.[0];
 
-    const image = data.image[0];
+    if (image && !image.type?.startsWith("image/")) {
+      toast.error("Recipe photo must be an image file");
+
+      return;
+    }
+    if (image && image.size / (1024 * 1024) > 8) {
+      toast.error("Image size exceeds 8MB. Please upload a smaller file.");
+
+      return;
+    }
+    const toList = (value: any, fallback: any) => {
+      const list = Array.isArray(value)
+        ? value
+        : String(value ?? "")
+            .split(",")
+            .map((item: string) => item.trim())
+            .filter(Boolean);
+
+      return list.length ? list : (fallback ?? []);
+    };
 
     const formDataForSubmit = {
       ...data,
+      image: undefined,
       user: currentUser?.id,
       cookingTime: isNaN(Number(data.cookingTime))
-        ? undefined
+        ? recipe?.cookingTime
         : Number(data.cookingTime),
       preparationTime: isNaN(Number(data.preparationTime))
-        ? undefined
+        ? recipe?.preparationTime
         : Number(data.preparationTime),
-      servings: Number(data.servings),
-      ingredients: (data?.ingredients as any)
-        ?.split(",")
-        .map((item: string) => item.trim()),
-      tags: (data.tags as any)?.split(",").map((item: string) => item.trim()),
-      categories: (data.categories as any)
-        ?.split(",")
-        .map((item: string) => item.trim()),
-      dietaryRestrictions: (data.dietaryRestrictions as any)
-        ?.split(",")
-        .map((item: string) => item.trim()),
+      servings: Number(data.servings) || recipe?.servings,
+      ingredients: toList(data?.ingredients, recipe?.ingredients),
+      tags: toList(data.tags, recipe?.tags),
+      categories: toList(data.categories, recipe?.categories),
+      dietaryRestrictions: toList(
+        data.dietaryRestrictions,
+        recipe?.dietaryRestrictions
+      ),
+      cuisine: data.cuisine || recipe?.cuisine,
       ...quilData,
     };
 
     setupUpdateLoading(true);
     formData.append("data", JSON.stringify(formDataForSubmit));
-    formData.append("image", image);
+    if (image) formData.append("image", image);
     try {
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_BASE_API}/recipe/update-recipe/${recipe._id}`,
@@ -121,23 +164,17 @@ export default function UpdateProfileModal({
           body: formData,
         }
       );
-      const responseData = await response.json();
+      const responseData = await response.json().catch(() => null);
 
-      if (responseData.success) {
-        setUpdateRecipeLoading(!updateRecipeLoading);
-        setupUpdateLoading(false);
-        toast.success("Recipe updated successfully!!");
+      if (!response.ok || !responseData?.success) {
+        throw new Error(responseData?.message || "Recipe update failed");
       }
-      if (!responseData.success) {
-        setupUpdateLoading(false);
-        toast.error("Recipe update failed!", responseData?.message);
-      }
-      if (!response.ok) {
-        setupUpdateLoading(false);
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      setupUpdateLoading(false);
-    } catch (error) {
+      setUpdateRecipeLoading(!updateRecipeLoading);
+      toast.success("Recipe updated successfully!!");
+      onClose();
+    } catch (error: any) {
+      toast.error(error?.message || "Recipe update failed — please try again");
+    } finally {
       setupUpdateLoading(false);
     }
   };
@@ -209,7 +246,7 @@ export default function UpdateProfileModal({
                               onChange={field.onChange}
                             >
                               {timeMinutes.map((time, i) => (
-                                <SelectItem key={time + i} value={time}>
+                                <SelectItem key={time} value={time}>
                                   {time}
                                 </SelectItem>
                               ))}
@@ -235,7 +272,7 @@ export default function UpdateProfileModal({
                               onChange={field.onChange}
                             >
                               {timeMinutes.map((time, i) => (
-                                <SelectItem key={time + i} value={time}>
+                                <SelectItem key={time} value={time}>
                                   {time}
                                 </SelectItem>
                               ))}
@@ -273,7 +310,7 @@ export default function UpdateProfileModal({
                               onChange={field.onChange}
                             >
                               {ingredientsArr.map((item, i) => (
-                                <SelectItem key={item + i} value={item}>
+                                <SelectItem key={item} value={item}>
                                   {item}
                                 </SelectItem>
                               ))}
@@ -295,7 +332,7 @@ export default function UpdateProfileModal({
                                   required: "Calories is required", // Validation message for required field
                                 })}
                                 className="border-gray-300 rounded-lg"
-                                defaultValue={recipe?.nutritionFacts.calories}
+                                defaultValue={recipe?.nutritionFacts?.calories}
                                 label="Calories (kcal)"
                                 placeholder="500"
                                 type="number"
@@ -317,7 +354,7 @@ export default function UpdateProfileModal({
                                   required: "Protein is required", // Validation message for required field
                                 })}
                                 className="border-gray-300 rounded-lg"
-                                defaultValue={recipe?.nutritionFacts.protein}
+                                defaultValue={recipe?.nutritionFacts?.protein}
                                 label="Protein (g)"
                                 placeholder="25"
                                 type="number"
@@ -339,7 +376,7 @@ export default function UpdateProfileModal({
                                   valueAsNumber: true,
                                 })}
                                 className="border-gray-300 rounded-lg"
-                                defaultValue={recipe?.nutritionFacts.fat}
+                                defaultValue={recipe?.nutritionFacts?.fat}
                                 label="Fat (g)"
                                 placeholder="20"
                                 type="number"
@@ -359,7 +396,7 @@ export default function UpdateProfileModal({
                                 })}
                                 className="border-gray-300 rounded-lg"
                                 defaultValue={
-                                  recipe?.nutritionFacts.carbohydrates
+                                  recipe?.nutritionFacts?.carbohydrates
                                 }
                                 label="Carbohydrates (g)"
                                 placeholder="60"
@@ -400,7 +437,7 @@ export default function UpdateProfileModal({
                             onChange={field.onChange}
                           >
                             {recipeCategories.map((category, i) => (
-                              <SelectItem key={category + i} value={category}>
+                              <SelectItem key={category} value={category}>
                                 {category}
                               </SelectItem>
                             ))}
@@ -422,7 +459,7 @@ export default function UpdateProfileModal({
                             onChange={field.onChange}
                           >
                             {recipeTags.map((tag, i) => (
-                              <SelectItem key={tag + i} value={tag}>
+                              <SelectItem key={tag} value={tag}>
                                 {tag}
                               </SelectItem>
                             ))}
@@ -445,7 +482,7 @@ export default function UpdateProfileModal({
                           >
                             {dietaryRestrictions.map((restriction, i) => (
                               <SelectItem
-                                key={restriction + i}
+                                key={restriction}
                                 value={restriction}
                               >
                                 {restriction}
@@ -462,14 +499,14 @@ export default function UpdateProfileModal({
                           <Select
                             {...field}
                             className="w-full"
-                            defaultSelectedKeys={[recipe?.cuisine]}
+                            defaultSelectedKeys={recipe?.cuisine ? [recipe.cuisine] : []}
                             label="Cuisine"
                             placeholder="Select cuisine"
                             selectionMode="single"
                             onChange={field.onChange}
                           >
                             {recipeCuisines.map((cuisine, i) => (
-                              <SelectItem key={cuisine + i} value={cuisine}>
+                              <SelectItem key={cuisine} value={cuisine}>
                                 {cuisine}
                               </SelectItem>
                             ))}

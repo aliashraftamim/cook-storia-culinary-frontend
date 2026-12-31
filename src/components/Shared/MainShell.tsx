@@ -21,15 +21,22 @@ import SideMenuRight from "@/src/components/Shared/CommonSideMenu/SideMenuRight"
 export default function MainShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/";
   const wideSection =
-    pathname.startsWith("/marketplace") || pathname.startsWith("/society");
+    pathname.startsWith("/marketplace") ||
+    pathname.startsWith("/society") ||
+    // Profile, settings, membership and account pages live under /user;
+    // about/contact/messages also need the full center width.
+    pathname.startsWith("/user") ||
+    pathname.startsWith("/about-us") ||
+    pathname.startsWith("/contact-us") ||
+    pathname.startsWith("/discus");
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] items-start lg:gap-6 lg:pt-4 lg:px-5 xl:gap-8">
+    <div className="mx-auto flex w-full max-w-[1600px] items-start lg:gap-6 lg:pt-5 lg:px-5 xl:gap-8">
       <aside className="sticky top-[80px] hidden h-[calc(100vh-80px)] w-[260px] shrink-0 overflow-y-auto pb-8 pr-1 lg:block [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <SideMenu />
       </aside>
 
-      <main className="min-w-0 flex-1 pb-28 lg:pb-12">{children}</main>
+      <main className="min-w-0 flex-1 pb-24 lg:pb-10">{children}</main>
 
       {!wideSection && (
         <aside className="sticky top-[80px] hidden h-[calc(100vh-80px)] w-[300px] shrink-0 overflow-y-auto pb-8 [scrollbar-width:none] xl:block [&::-webkit-scrollbar]:hidden">

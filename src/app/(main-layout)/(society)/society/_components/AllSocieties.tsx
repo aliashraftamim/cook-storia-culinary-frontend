@@ -18,16 +18,20 @@ const AllSocieties = () => {
   const [societies, setSocieties] = useState<ISociety[]>([]);
   const [loading, setLoading] = useState(true);
   const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
+  const [loadError, setLoadError] = useState(false);
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const { user }: any = useUser();
 
   const fetchSocieties = async () => {
+    setLoading(true);
+    setLoadError(false);
     try {
       const { data } = await getSociety(user?.id);
 
       setSocieties(data || []);
     } catch (error) {
       console.error("Error fetching societies:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -37,7 +41,13 @@ const AllSocieties = () => {
     fetchSocieties();
   }, [user?.id, user]); // Trigger fetch on user id change
 
-  const connect = async (societyId: string) => {
+  const connect = async (society: ISociety) => {
+    const societyId = society._id;
+    if (!user?.id) return toast.error("Please log in to join a society.");
+    if ((society.privacyType ?? "").toLowerCase() === "private")
+      return toast.error(
+        "This is a private society — joining is by invitation only"
+      );
     if (joiningId) return;
 
     setJoiningId(societyId);
@@ -91,6 +101,21 @@ const AllSocieties = () => {
             <div className="h-7 w-14 shrink-0 rounded-full bg-default-200" />
           </div>
         ))}
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="px-1 text-sm text-default-400">
+        <p>Couldn&apos;t load societies.</p>
+        <button
+          className="mt-1 font-semibold text-sky-500 hover:underline"
+          type="button"
+          onClick={fetchSocieties}
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -168,10 +193,10 @@ const AllSocieties = () => {
                   size="sm"
                   onClick={(e) => {
                     e.preventDefault();
-                    connect(society._id);
+                    connect(society);
                   }}
                 >
-                  Join
+                  {isPrivate ? "Private" : "Join"}
                 </Button>
               )}
             </Link>

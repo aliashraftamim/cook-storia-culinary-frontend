@@ -38,7 +38,8 @@ const statusColorMap = {
 
 const INITIAL_VISIBLE_COLUMNS = [
   "name",
-  "recipe",
+  "role",
+  "isPremium",
   "status",
   "isDeleted",
   "actions",
@@ -87,7 +88,9 @@ export default function AdminManageUserAccounts() {
           setUsers([]);
         }
       } catch (error: any) {
-        toast.error("Error fetching user:", error);
+        toast.error(error?.message || "Failed to load data");
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -98,8 +101,11 @@ export default function AdminManageUserAccounts() {
     let filteredusers = [...users];
 
     if (hasSearchFilter) {
-      filteredusers = filteredusers.filter((recipe) =>
-        recipe?.title?.toLowerCase().includes(filterValue.toLowerCase())
+      const term = filterValue.toLowerCase();
+      filteredusers = filteredusers.filter(
+        (u) =>
+          u?.username?.toLowerCase().includes(term) ||
+          u?.email?.toLowerCase().includes(term)
       );
     }
     if (
@@ -134,27 +140,63 @@ export default function AdminManageUserAccounts() {
   }, [sortDescriptor, items]);
 
   const handleBlock = useCallback(async (userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { status: "blocked" }, { headers: await authHeaders() });
-
-    setLoading(true);
+    try {
+      const { data }: any = await nexiosInstance.put(
+        `/user/update-user/${userId}`,
+        { status: "blocked" },
+        { headers: await authHeaders() }
+      );
+      if (!data?.success) throw new Error(data?.message);
+      toast.success("User blocked");
+      setLoading(true);
+    } catch (error: any) {
+      toast.error(error?.message || "Action failed — please try again");
+    }
   }, []);
 
   const handleUnblock = useCallback(async (userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { status: "active" }, { headers: await authHeaders() });
-
-    setLoading(true);
+    try {
+      const { data }: any = await nexiosInstance.put(
+        `/user/update-user/${userId}`,
+        { status: "active" },
+        { headers: await authHeaders() }
+      );
+      if (!data?.success) throw new Error(data?.message);
+      toast.success("User unblocked");
+      setLoading(true);
+    } catch (error: any) {
+      toast.error(error?.message || "Action failed — please try again");
+    }
   }, []);
 
   const handleDelete = useCallback(async (userId: string) => {
     if (!window.confirm("Are you sure you want to delete this? This cannot be undone.")) return;
-    nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: true }, { headers: await authHeaders() });
-
-    setLoading(true);
+    try {
+      const { data }: any = await nexiosInstance.put(
+        `/user/update-user/${userId}`,
+        { isDeleted: true },
+        { headers: await authHeaders() }
+      );
+      if (!data?.success) throw new Error(data?.message);
+      toast.success("User deleted");
+      setLoading(true);
+    } catch (error: any) {
+      toast.error(error?.message || "Action failed — please try again");
+    }
   }, []);
   const handleRetrieve = useCallback(async (userId: string) => {
-    nexiosInstance.put(`/user/update-user/${userId}`, { isDeleted: false }, { headers: await authHeaders() });
-
-    setLoading(true);
+    try {
+      const { data }: any = await nexiosInstance.put(
+        `/user/update-user/${userId}`,
+        { isDeleted: false },
+        { headers: await authHeaders() }
+      );
+      if (!data?.success) throw new Error(data?.message);
+      toast.success("User retrieved");
+      setLoading(true);
+    } catch (error: any) {
+      toast.error(error?.message || "Action failed — please try again");
+    }
   }, []);
 
   const renderCell = useCallback(
@@ -212,25 +254,25 @@ export default function AdminManageUserAccounts() {
                 </DropdownTrigger>
                 <DropdownMenu>
                   <DropdownItem
-                    key={user?._id}
+                    key={`block-${user?._id}`}
                     onClick={() => handleBlock(user?._id)}
                   >
                     Block
                   </DropdownItem>
                   <DropdownItem
-                    key={user?._id}
+                    key={`unblock-${user?._id}`}
                     onClick={() => handleUnblock(user?._id)}
                   >
                     Unblock
                   </DropdownItem>
                   <DropdownItem
-                    key={user?._id}
+                    key={`delete-${user?._id}`}
                     onClick={() => handleDelete(user?._id)}
                   >
                     Delete
                   </DropdownItem>
                   <DropdownItem
-                    key={user?._id}
+                    key={`retrieve-${user?._id}`}
                     onClick={() => handleRetrieve(user?._id)}
                   >
                     Retrieve user
@@ -312,7 +354,7 @@ export default function AdminManageUserAccounts() {
                 onSelectionChange={setVisibleColumns as any}
               >
                 {columns?.map((column, i) => (
-                  <DropdownItem key={column?.uid + i} className="capitalize">
+                  <DropdownItem key={column?.uid} className="capitalize">
                     {capitalize(column?.name)}
                   </DropdownItem>
                 ))}

@@ -2,6 +2,7 @@
 "use client";
 import { Input, Textarea } from "@nextui-org/input";
 import { Select, SelectItem } from "@nextui-org/select";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
@@ -21,7 +22,8 @@ const fieldWrapperClass =
   "rounded-xl border-default-200 bg-default-50 shadow-none data-[hover=true]:border-default-300 data-[focus=true]:border-sky-500";
 const fieldLabelClass = "text-sm font-semibold text-default-700";
 
-const CreateSociety = () => {
+const CreateSociety = ({ onCreated }: { onCreated?: () => void }) => {
+  const router = useRouter();
   const [isInput, setIsInput] = useState(false);
   const [coverPhoto, setCoverPhoto] = useState<File | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -34,6 +36,11 @@ const CreateSociety = () => {
     const file = e.target.files?.[0];
 
     if (file) {
+      if (!file.type?.startsWith("image/")) {
+        toast.error("Please choose an image file");
+
+        return;
+      }
       // Check if file size exceeds the limit
       const fileSizeMB = file.size / (1024 * 1024);
 
@@ -55,9 +62,35 @@ const CreateSociety = () => {
   };
 
   const onSubmit = async (data: ISociety) => {
+    if (!user?.id) {
+      toast.error("Log in to create a society");
+
+      return;
+    }
+    if (!data.societyName?.trim()) {
+      toast.error("Give your society a name");
+
+      return;
+    }
+    if (!data.description?.trim()) {
+      toast.error("Add a short description so people know what it is about");
+
+      return;
+    }
+    if (!coverPhoto) {
+      toast.error("Add a cover photo for your society");
+
+      return;
+    }
     const form = new FormData();
 
-    const dataForCreateSociety = { ...data, admin: user?.id };
+    const dataForCreateSociety = {
+      ...data,
+      societyName: data.societyName.trim(),
+      description: data.description.trim(),
+      privacyType: data.privacyType || "Public",
+      admin: user?.id,
+    };
 
     form.append("data", JSON.stringify(dataForCreateSociety));
 
@@ -83,6 +116,8 @@ const CreateSociety = () => {
         setPreviewImage(null);
         reset();
         setOpen(false);
+        onCreated?.();
+        router.refresh();
       } else {
         toast.error(result?.message || "Error creating Society!");
       }
@@ -142,7 +177,7 @@ const CreateSociety = () => {
           </label>
           <input
             accept="image/*"
-            className="mt-2 w-full cursor-pointer text-sm text-default-500 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary/20"
+            className="hidden"
             id="coverPhotoUpload"
             type="file"
             onChange={handleCoverPhotoChange}
@@ -154,13 +189,16 @@ const CreateSociety = () => {
           <Controller
             control={control}
             name="societyName"
-            render={({ field }) => (
+            rules={{ required: "Society name is required" }}
+            render={({ field, fieldState }) => (
               <Input
                 {...field}
                 classNames={{
                   inputWrapper: fieldWrapperClass,
                   label: fieldLabelClass,
                 }}
+                errorMessage={fieldState.error?.message}
+                isInvalid={!!fieldState.error}
                 label="Society name"
                 labelPlacement="outside"
                 placeholder="e.g. Dhaka Biryani Lovers"
@@ -210,13 +248,16 @@ const CreateSociety = () => {
           control={control}
           defaultValue=""
           name="description"
-          render={({ field }) => (
+          rules={{ required: "Description is required" }}
+          render={({ field, fieldState }) => (
             <Textarea
               {...field}
               classNames={{
                 inputWrapper: fieldWrapperClass,
                 label: fieldLabelClass,
               }}
+              errorMessage={fieldState.error?.message}
+              isInvalid={!!fieldState.error}
               label="Description"
               labelPlacement="outside"
               minRows={3}
