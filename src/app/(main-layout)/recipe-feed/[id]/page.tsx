@@ -1,214 +1,240 @@
 "use client";
 
-import { Button } from "@nextui-org/button";
-import { Image } from "@nextui-org/image";
-import { User } from "@nextui-org/user";
+import { Avatar } from "@nextui-org/avatar";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import {
+  IoArrowBack, IoCheckmarkCircle, IoFlameOutline, IoPeopleOutline,
+  IoRestaurantOutline, IoStar, IoStarOutline, IoTimeOutline,
+} from "react-icons/io5";
 import { toast } from "sonner";
 
 import nexiosInstance from "@/src/config/nexios.instance";
-import { rateRequest } from "@/src/services/opinion.client";
 import { useUser } from "@/src/context/user.provider";
+import { useOpinion } from "@/src/hooks/useOpinion";
+import { rateRequest } from "@/src/services/opinion.client";
+
+import PostCommentsSection from "../../_components/PostCard/PostCommentsSection";
+
+const DetailSkeleton = () => (
+  <div className="animate-pulse">
+    <div className="w-full aspect-video bg-default-200" />
+    <div className="p-4 space-y-3">
+      <div className="h-6 w-3/4 rounded bg-default-200" />
+      <div className="flex items-center gap-2.5">
+        <div className="w-10 h-10 rounded-full bg-default-200" />
+        <div className="space-y-1.5">
+          <div className="h-3 w-32 rounded bg-default-200" />
+          <div className="h-2.5 w-20 rounded bg-default-200" />
+        </div>
+      </div>
+      <div className="h-3 w-full rounded bg-default-200" />
+      <div className="h-3 w-2/3 rounded bg-default-200" />
+      <div className="flex gap-2">
+        <div className="h-7 w-24 rounded-full bg-default-200" />
+        <div className="h-7 w-24 rounded-full bg-default-200" />
+        <div className="h-7 w-20 rounded-full bg-default-200" />
+      </div>
+    </div>
+  </div>
+);
 
 const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
-  const [rating, setRating] = useState(0);
   const { user } = useUser();
-  const [recipe, setRecipe] = useState<any>({});
-  const [userComments, setUserComments] = useState<any>({});
+  const [recipe, setRecipe] = useState<any>(null);
+  const [rating, setRating] = useState(0);
+  const [checked, setChecked] = useState<Record<number, boolean>>({});
+  const opinion = useOpinion(params.id);
 
-  // Catch Rating value
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [{ data }, { data: summary }]: any = await Promise.all([
+          nexiosInstance.get(`/recipe?_id=${params.id}`),
+          nexiosInstance.get(`/user-opinion/${params.id}${user?.id ? `?userId=${user.id}` : ""}`),
+        ]);
+        if (cancelled) return;
+        if (data?.success) setRecipe(data.data[0]);
+        if (summary?.success) setRating(summary.data?.myRate ?? 0);
+      } catch {}
+    })();
+    return () => { cancelled = true; };
+  }, [params.id, user?.id]);
+
   const handleRating = async (rate: number) => {
-    setRating(rate); // optimistic: instant response
+    if (!user) return toast.error("Login to rate");
+    setRating(rate);
     try {
-      const data: any = await rateRequest(params.id, rate);
-
-      if (data?.success) {
-        toast.success("Rating successful");
-      }
-    } catch (err: any) {
-      toast.error("Error", err?.message);
+      await rateRequest(params.id, rate);
+      toast.success("Thanks for rating");
+    } catch {
+      toast.error("Rating failed");
     }
   };
 
-  useEffect(() => {
-    const recipeFetch = async () => {
-      try {
-        const { data }: any = await nexiosInstance.get(
-          `/recipe?_id=${params.id}`,
-          {
-            cache: "no-store",
-          }
-        );
-        const { data: comments }: any = await nexiosInstance.get(
-          `/user-opinion/${params.id}${user?.id ? `?userId=${user.id}` : ""}`,
-          { cache: "no-store" }
-        );
+  if (!recipe) return <DetailSkeleton />;
 
-        if (comments?.success) {
-          setUserComments(comments?.data);
-          setRating(comments?.data?.myRate ?? 0);
-        }
-
-        if (data?.success) {
-          setRecipe(data?.data[0]);
-        }
-      } catch (error: any) {
-      }
-    };
-
-    recipeFetch();
-  }, [params?.id, user, rating]);
+  const author = recipe.user ?? {};
+  const steps = String(recipe.instructions ?? "")
+    .split(/\n+/)
+    .map((s: string) => s.replace(/^\d+[.)]\s*/, "").trim())
+    .filter(Boolean);
+  const meta = [
+    { icon: <IoTimeOutline />, label: `Prep ${recipe.preparationTime ?? "—"} min` },
+    { icon: <IoFlameOutline />, label: `Cook ${recipe.cookingTime ?? "—"} min` },
+    { icon: <IoPeopleOutline />, label: `Serves ${recipe.servings ?? "—"}` },
+    ...(recipe.nutritionFacts?.calories
+      ? [{ icon: <IoRestaurantOutline />, label: `${recipe.nutritionFacts.calories} kcal` }]
+      : []),
+  ];
 
   return (
-    <div className="bg-gradient-to-b min-h-screen lg:p-6 text-default-900 w-full">
-      <div className="mx-auto bg-default-100 rounded-xl shadow-2xl overflow-hidden">
-        {/* Image Section */}
-        <div className="relative">
-          <Image
-            isBlurred
-            isZoomed
-            alt="Chicken Alfredo"
-            className="w-full h-96 object-cover rounded-t-xl"
-            src={`${recipe?.imageUrl}`}
-            width={"100%"}
-          />
-          <h1 className="absolute bottom-0 left-0 bg-black bg-opacity-60 text-white text-4xl font-extrabold p-6 z-20 backdrop-blur-lg">
-            {recipe?.title}
-          </h1>
-        </div>
-
-        {/* Content Section */}
-        <div className="p-8 space-y-6">
-          <div>
-            <User
-              avatarProps={{
-                src: `${user?.photo}`,
-              }}
-              description={<p className="text-default-500">Date: 10-5-2024</p>}
-              name="Junior Garcia"
-            />
-          </div>
-          {/* Short Description */}
-          <p className="text-default-800 text-lg leading-relaxed tracking-wide">
-            A creamy and delicious Italian pasta dish made with tender chicken,
-            fettuccine, and rich Alfredo sauce.
+    <article className="border-x border-default-200 min-h-screen">
+      <header className="sticky top-0 z-30 flex items-center gap-4 px-4 py-3 bg-background/80 backdrop-blur-md border-b border-default-200">
+        <Link href="/" aria-label="Back" className="p-1.5 -ml-1.5 rounded-full hover:bg-default-100">
+          <IoArrowBack size={20} />
+        </Link>
+        <div className="min-w-0">
+          <h1 className="font-extrabold text-lg leading-tight truncate">{recipe.title}</h1>
+          <p className="text-sm text-default-500 leading-tight">
+            r/{recipe.cuisineType ?? "Recipes"} · {opinion.summary.commentsCount} replies
           </p>
-          {/* Rating Section */}
-          <div className="flex items-center gap-0">
-            <h2>Give ratings: &nbsp;</h2>
-            {Array.from({ length: 5 }, (_, index) => index + 1).map(
-              (rating, i) => (
-                <Button
-                  key={rating + i}
-                  isIconOnly
-                  className="rounded-none text-xl"
-                  onClick={() => handleRating(rating)}
-                >
-                  ⭐
-                </Button>
-              )
-            )}
-            <p className="ml-2 text-xl">{rating} 🌟</p>
-          </div>
-          {/* Nutrition Facts */}
-          {/* Nutrition Facts */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-default-200/50 p-4 rounded-lg shadow-xl">
-              <h2 className="text-2xl font-semibold text-default-800">
-                Nutrition Facts
-              </h2>
-              <ul className="list-disc list-inside space-y-1 mt-2 text-default-600">
-                {recipe?.nutritionFacts ? (
-                  <>
-                    <li>Calories: {recipe?.nutritionFacts.calories} kcal</li>
-                    <li>Protein: {recipe?.nutritionFacts.protein}g</li>
-                    <li>Fat: {recipe?.nutritionFacts.fat}g</li>
-                    <li>
-                      Carbohydrates: {recipe?.nutritionFacts.carbohydrates}g
-                    </li>
-                  </>
-                ) : (
-                  <li>Loading nutrition facts...</li>
-                )}
-              </ul>
-            </div>
-
-            <div className="bg-default-200/50 p-4 rounded-lg shadow-xl">
-              <h2 className="text-2xl font-semibold text-default-800">
-                Dietary Restrictions
-              </h2>
-              <ul className="list-disc list-inside space-y-1 mt-2 text-default-600">
-                {recipe?.dietaryRestrictions?.length > 0 ? (
-                  recipe?.dietaryRestrictions.map(
-                    (restriction: string, i: number) => (
-                      <li key={i}>{restriction}</li>
-                    )
-                  )
-                ) : (
-                  <li>No restrictions listed.</li>
-                )}
-              </ul>
-            </div>
-          </div>
-
-          {/* Ingredients */}
-          <div className="bg-default-200/50 p-6 rounded-lg shadow-xl">
-            <h2 className="text-2xl font-semibold text-default-800 mb-4">
-              Ingredients
-            </h2>
-            <ul className="list-disc list-inside text-default-600 space-y-2">
-              {recipe?.ingredients?.length > 0 ? (
-                recipe?.ingredients.map((ingredient: string, i: number) => (
-                  <li key={i}>{ingredient}</li>
-                ))
-              ) : (
-                <li>Loading ingredients...</li>
-              )}
-            </ul>
-          </div>
-
-          {/* Instructions */}
-          <div className="bg-default-200/50 p-6 rounded-lg shadow-xl">
-            <h2 className="text-2xl font-semibold text-default-800 mb-4">
-              Instructions
-            </h2>
-            <p className="text-default-600 leading-relaxed whitespace-pre-wrap">
-              {recipe?.instructions || "Loading instructions..."}
-            </p>
-          </div>
-
-          {/* Cooking and Prep Info */}
-          <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-default-200/50 p-4 rounded-lg shadow-xl">
-              <h2 className="text-2xl font-semibold text-default-800">
-                Preparation Time
-              </h2>
-              <p className="text-default-600 mt-2">
-                {recipe?.preparationTime} minutes
-              </p>
-            </div>
-            <div className="bg-default-200/50 p-4 rounded-lg shadow-xl">
-              <h2 className="text-2xl font-semibold text-default-800">
-                Cooking Time
-              </h2>
-              <p className="text-default-600 mt-2">
-                {recipe?.cookingTime} minutes
-              </p>
-            </div>
-          </div>
-
-          {/* Servings */}
-          <div className="bg-default-200/50 p-4 rounded-lg shadow-xl">
-            <h2 className="text-2xl font-semibold text-default-800">
-              Servings
-            </h2>
-            <p className="text-default-600 mt-2">
-              Serves {recipe?.servings || "..."}
-            </p>
-          </div>
         </div>
+      </header>
+
+      {recipe.imageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={recipe.imageUrl} alt={recipe.title} className="w-full aspect-video object-cover" />
+      )}
+
+      <div className="px-4 py-4">
+        <div className="flex items-center gap-2.5">
+          <Avatar src={author.profilePicture} name={author.username} />
+          <div>
+            <p className="font-bold leading-tight flex items-center gap-1">
+              {author.username ?? "Forkful Chef"}
+              {author.isPremium && <IoCheckmarkCircle className="text-sky-500" />}
+            </p>
+            <p className="text-sm text-default-500 leading-tight">
+              @{String(author.username ?? "chef").replace(/\s+/g, "").toLowerCase()}
+              {author.isPremium ? " · Pro chef" : ""}
+            </p>
+          </div>
+          <span className="ml-auto flex items-center gap-1 font-bold">
+            <IoStar className="text-amber-500" />
+            {recipe.averageRating ? Number(recipe.averageRating).toFixed(1) : "New"}
+            <span className="text-default-500 font-normal text-sm">
+              ({recipe.ratingsCount ?? 0})
+            </span>
+          </span>
+        </div>
+
+        {recipe.description && (
+          <p className="mt-3 text-[15px] leading-relaxed">{recipe.description}</p>
+        )}
+
+        <div className="flex flex-wrap gap-2 mt-4">
+          {meta.map((m) => (
+            <span key={m.label} className="flex items-center gap-1.5 rounded-full bg-default-100 px-3 py-1.5 text-sm font-semibold">
+              {m.icon} {m.label}
+            </span>
+          ))}
+          {recipe.isPremium && (
+            <span className="rounded-full bg-amber-500/15 text-amber-600 px-3 py-1.5 text-sm font-bold">
+              Premium recipe
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 mt-5 pb-4 border-b border-default-100">
+          <span className="text-sm font-semibold mr-2">Rate this recipe</span>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} onClick={() => handleRating(n)} aria-label={`${n} stars`} className="active:scale-125 transition">
+              {n <= rating
+                ? <IoStar size={26} className="text-amber-500" />
+                : <IoStarOutline size={26} className="text-default-400" />}
+            </button>
+          ))}
+        </div>
+
+        {recipe.ingredients?.length > 0 && (
+          <section className="mt-5">
+            <h2 className="text-lg font-extrabold">Ingredients</h2>
+            <ul className="mt-2 divide-y divide-default-100">
+              {recipe.ingredients.map((ing: string, i: number) => (
+                <li key={i}>
+                  <button
+                    onClick={() => setChecked((c) => ({ ...c, [i]: !c[i] }))}
+                    className="flex items-center gap-3 w-full text-left py-2.5"
+                  >
+                    <span className={`w-5 h-5 rounded-md border flex items-center justify-center text-white text-xs shrink-0 ${checked[i] ? "bg-green-500 border-green-500" : "border-default-300"}`}>
+                      {checked[i] ? "✓" : ""}
+                    </span>
+                    <span className={checked[i] ? "line-through text-default-400" : ""}>{ing}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {steps.length > 0 && (
+          <section className="mt-6">
+            <h2 className="text-lg font-extrabold">Instructions</h2>
+            <ol className="mt-3 space-y-4">
+              {steps.map((step: string, i: number) => (
+                <li key={i} className="flex gap-3">
+                  <span className="w-7 h-7 rounded-full bg-sky-500 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                    {i + 1}
+                  </span>
+                  <p className="text-[15px] leading-relaxed pt-0.5">{step}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {recipe.nutritionFacts && (
+          <section className="mt-6">
+            <h2 className="text-lg font-extrabold">Nutrition</h2>
+            <div className="grid grid-cols-4 gap-2 mt-3 text-center">
+              {[
+                ["Calories", recipe.nutritionFacts.calories, "kcal"],
+                ["Protein", recipe.nutritionFacts.protein, "g"],
+                ["Fat", recipe.nutritionFacts.fat, "g"],
+                ["Carbs", recipe.nutritionFacts.carbohydrates, "g"],
+              ].map(([label, value, unit]) => (
+                <div key={label as string} className="rounded-2xl bg-default-100 py-3">
+                  <p className="font-extrabold">{value ?? "—"}<span className="text-xs font-normal text-default-500"> {unit}</span></p>
+                  <p className="text-xs text-default-500">{label}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {recipe.dietaryRestrictions?.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-5">
+            {recipe.dietaryRestrictions.map((d: string) => (
+              <span key={d} className="rounded-full bg-green-500/10 text-green-600 px-3 py-1 text-sm font-semibold">{d}</span>
+            ))}
+          </div>
+        )}
+
+        <section className="mt-6 pb-24 lg:pb-8">
+          <h2 className="text-lg font-extrabold">Replies</h2>
+          <PostCommentsSection
+            postId={params.id}
+            userId={author._id ?? ""}
+            isPremium={!!recipe.isPremium}
+            isProUser={!!user?.isPremium}
+            recipe={recipe}
+            opinion={opinion}
+          />
+        </section>
       </div>
-    </div>
+    </article>
   );
 };
 
