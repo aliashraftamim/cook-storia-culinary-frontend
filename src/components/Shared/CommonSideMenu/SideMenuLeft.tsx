@@ -5,7 +5,7 @@ import { ScrollShadow } from "@nextui-org/scroll-shadow";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FaPhone, FaUserAlt } from "react-icons/fa";
+import { FaPhone, FaStore, FaUserAlt } from "react-icons/fa";
 import { FaUser } from "react-icons/fa6";
 import { GrHome } from "react-icons/gr";
 import { IoInformationCircle } from "react-icons/io5";
@@ -22,6 +22,11 @@ const allUserNavs = [
     name: "Recipe Feed",
     href: "/recipe-feed",
     icon: <LuBookOpen className="h-5 w-5" />,
+  },
+  {
+    name: "Marketplace",
+    href: "/marketplace",
+    icon: <FaStore className="h-5 w-5" />,
   },
   {
     name: "About Us",
@@ -48,6 +53,11 @@ const userPages = [
     name: "Recipe Feed",
     href: "/recipe-feed",
     icon: <LuBookOpen className="h-5 w-5" />,
+  },
+  {
+    name: "Marketplace",
+    href: "/marketplace",
+    icon: <FaStore className="h-5 w-5" />,
   },
 ];
 

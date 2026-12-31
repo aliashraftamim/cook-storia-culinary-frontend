@@ -21,6 +21,7 @@ const TABS = [
   { label: "Following", href: "/recipe-feed" },
   { label: "Society", href: "/society" },
   { label: "Discuss", href: "/discus" },
+  { label: "Marketplace", href: "/marketplace" },
 ];
 
 /** Twitter/X-style mobile top bar: avatar | logo | Premium, then tabs. */
