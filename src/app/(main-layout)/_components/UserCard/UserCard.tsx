@@ -3,152 +3,192 @@
 import { Avatar } from "@nextui-org/avatar";
 import { Button } from "@nextui-org/button";
 import { Card, CardHeader } from "@nextui-org/card";
+import { Chip } from "@nextui-org/chip";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import nexiosInstance from "@/src/config/nexios.instance";
+import {
+  emitFollowChanged,
+  followUser,
+  FollowUser,
+  getFollowers,
+  unfollowUser,
+} from "@/src/services/socialFollow";
 
-export default function UserCard({ user, logedInUser }: any) {
-  const [followOfUser, setFollowOfUser] = useState<any[]>([]);
-  const [isFollowedUser, setIsFollowedUser] = useState(false);
-  const [refetching, setRefetching] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+interface UserCardProps {
+  user: FollowUser;
+  logedInUser?: { id?: string } | null;
+  /**
+   * Known follow state (e.g. `isFollowing` from a list response). When
+   * provided (or present on `user`) the card does not fetch anything;
+   * it only falls back to GET /social/follow/:id when unknown.
+   */
+  initialIsFollowing?: boolean;
+  /** Called after a successful toggle with the confirmed state. */
+  onFollowChange?: (isFollowing: boolean) => void;
+}
 
+export default function UserCard({
+  user,
+  logedInUser,
+  initialIsFollowing,
+  onFollowChange,
+}: UserCardProps) {
+  const knownIsFollowing = initialIsFollowing ?? user?.isFollowing;
+  const [isFollowing, setIsFollowing] = useState<boolean | null>(
+    knownIsFollowing ?? null
+  );
+  const [followersCount, setFollowersCount] = useState<number | null>(
+    typeof user?.followersCount === "number" ? user.followersCount : null
+  );
+  const [isPending, setIsPending] = useState(false);
+  const pendingRef = useRef(false);
+
+  const isSelf = Boolean(logedInUser?.id && user?._id === logedInUser.id);
+
+  // Sync when the parent hands us fresh known state (e.g. list refetch),
+  // without clobbering an in-flight optimistic toggle.
   useEffect(() => {
-    const fetchFollowers = async () => {
-      setIsLoading(true);
-      try {
-        const { data }: any = await nexiosInstance.get(
-          `/social/follow/${user?._id}`,
-          {
-            cache: "no-store",
-          }
-        );
+    if (knownIsFollowing !== undefined && !pendingRef.current) {
+      setIsFollowing(knownIsFollowing);
+    }
+  }, [knownIsFollowing, user?._id]);
 
-        if (data.success) {
-          setFollowOfUser(data?.data?.followers || []);
-          setIsLoading(false);
+  // Fallback only when the follow state is unknown: one fetch tells us
+  // both whether we follow this user and their follower count.
+  useEffect(() => {
+    if (!user?._id || knownIsFollowing !== undefined) return;
+
+    let cancelled = false;
+
+    getFollowers(user._id)
+      .then((data) => {
+        if (cancelled) return;
+        setFollowersCount(
+          typeof data.followersCount === "number"
+            ? data.followersCount
+            : (data.followers?.length ?? 0)
+        );
+        if (!pendingRef.current) {
+          setIsFollowing(
+            Boolean(
+              logedInUser?.id &&
+                data.followers?.some((f) => f._id === logedInUser.id)
+            )
+          );
         }
-      } catch (error) {
-      }
+      })
+      .catch(() => {
+        if (!cancelled && !pendingRef.current) setIsFollowing(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?._id, logedInUser?.id, knownIsFollowing]);
+
+  const toggleFollow = async () => {
+    if (!user?._id || isPending || isFollowing === null) return;
+
+    if (!logedInUser?.id) {
+      toast.error("Please log in to follow chefs");
+
+      return;
+    }
+
+    const next = !isFollowing;
+    const applyOptimistic = (value: boolean) => {
+      setIsFollowing(value);
+      setFollowersCount((count) =>
+        count === null ? count : Math.max(0, count + (value ? 1 : -1))
+      );
+      emitFollowChanged({ targetId: user._id, isFollowing: value });
     };
 
-    fetchFollowers();
-  }, [user._id, refetching]);
+    pendingRef.current = true;
+    setIsPending(true);
+    applyOptimistic(next);
 
-  const isFollowed = followOfUser.some(
-    (follow: any) => follow?._id === logedInUser?.id
-  );
-
-  const followUser = async (userId: string) => {
     try {
-      const followOptions = {
-        userId,
-        followers: logedInUser?.id,
-      };
-      const { data }: any = await nexiosInstance.post(
-        "/social/follow",
-        followOptions
-      );
+      const result = next
+        ? await followUser(user._id)
+        : await unfollowUser(user._id);
+      const confirmed = result.isFollowing ?? next;
 
-      if (data?.success) {
-        setIsFollowedUser(true);
-        setRefetching(!refetching);
-        toast.success("Followed");
-        setFollowOfUser((prev) => {
-          const newFollowers = data.data || [];
-
-          return Array.isArray(newFollowers)
-            ? newFollowers
-            : [...prev, logedInUser];
-        });
+      setIsFollowing(confirmed);
+      if (typeof result.followersCount === "number") {
+        setFollowersCount(result.followersCount);
       }
-    } catch (error) {
-      setIsFollowedUser(false);
-      toast.error("Failed to follow user");
-    }
-  };
-
-  const unfollowUser = async (userId: string) => {
-    try {
-      const followOptions = {
-        followedUserId: logedInUser?.id,
-      };
-      const { data }: any = await nexiosInstance.post(
-        `/social/unfollow/${userId}`,
-        followOptions
+      onFollowChange?.(confirmed);
+      toast.success(
+        confirmed
+          ? `Following ${user.username}`
+          : `Unfollowed ${user.username}`
       );
-
-      if (data?.success) {
-        setIsFollowedUser(false);
-        setRefetching(!refetching);
-        toast.success("Successfully unfollow");
-        setFollowOfUser((prev) =>
-          prev.filter((fUser: any) => fUser.userId !== logedInUser?.id)
-        );
-      }
-    } catch (error) {
-      setIsFollowedUser(true);
-      toast.error("Failed to unfollow user");
+    } catch (error: any) {
+      applyOptimistic(!next);
+      toast.error(
+        error?.message ||
+          (next ? "Failed to follow user" : "Failed to unfollow user")
+      );
+    } finally {
+      pendingRef.current = false;
+      setIsPending(false);
     }
   };
 
   return (
-    <Card className="max-w-[340px]">
-      <CardHeader className="justify-between">
-        <div className="flex gap-5">
-          <Link href={`/user/${user._id}`}>
+    <Card className="w-full min-w-0">
+      <CardHeader className="justify-between gap-3 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link className="shrink-0" href={`/user/${user._id}`}>
             <Avatar
               isBordered
               className="cursor-pointer"
+              name={user?.username}
               radius="full"
               size="md"
               src={user?.profilePicture}
             />
           </Link>
-          <div className="">
-            <div className="flex flex-col gap-1 items-start justify-center mb-1">
-              <Link
-                className="text-small font-semibold leading-none text-default-600"
-                href={`/user/${user._id}`}
-              >
-                {user?.username.slice(0, 10)}
-              </Link>
-            </div>
-            <div className="flex gap-1">
-              <p className="font-semibold text-default-400 text-xs">
-                {followOfUser.length}
+          <div className="min-w-0">
+            <Link
+              className="block truncate text-small font-semibold leading-tight text-default-700 hover:underline"
+              href={`/user/${user._id}`}
+            >
+              {user?.username}
+            </Link>
+            {user?.bio ? (
+              <p className="truncate text-xs text-default-400">{user.bio}</p>
+            ) : null}
+            {followersCount !== null && (
+              <p className="text-xs text-default-400">
+                <span className="font-semibold">{followersCount}</span>{" "}
+                {followersCount === 1 ? "Follower" : "Followers"}
               </p>
-              <p className="text-default-400 text-xs">Followers</p>
-            </div>
+            )}
           </div>
         </div>
-        {isFollowed || isFollowedUser ? (
-          <Button
-            className="border-[#95c731] text-[#95c731]"
-            color="primary"
-            radius="full"
-            size="sm"
-            variant="bordered"
-            onClick={() => {
-              unfollowUser(user._id);
-            }}
-          >
-            Unfollow
-          </Button>
+        {isSelf ? (
+          <Chip className="shrink-0" size="sm" variant="flat">
+            You
+          </Chip>
         ) : (
           <Button
-            // color="primary"
-            className="bg-[#88b72b]"
+            className={
+              isFollowing
+                ? "shrink-0 border-[#95c731] text-[#95c731]"
+                : "shrink-0 bg-[#88b72b] text-white"
+            }
+            isDisabled={isFollowing === null}
+            isLoading={isPending}
             radius="full"
             size="sm"
-            variant="solid"
-            onClick={() => {
-              followUser(user._id);
-            }}
+            variant={isFollowing ? "bordered" : "solid"}
+            onClick={toggleFollow}
           >
-            Follow
+            {isFollowing ? "Following" : "Follow"}
           </Button>
         )}
       </CardHeader>
