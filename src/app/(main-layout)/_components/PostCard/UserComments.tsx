@@ -1,7 +1,7 @@
 "use client";
 
 import { Avatar } from "@nextui-org/avatar";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { IoHeartOutline, IoChatbubbleOutline } from "react-icons/io5";
 
 const timeAgo = (iso: string) => {
@@ -25,7 +25,11 @@ const CommentSkeleton = () => (
 
 /** Twitter-style comment thread. */
 const UserComments = ({ opinion }: { opinion: any }) => {
-  const { summary, editComment, deleteComment, currentUser, loaded } = opinion;
+  const { summary, editComment, deleteComment, currentUser, loaded, ensureLoaded } = opinion;
+  useEffect(() => {
+    if (!loaded && summary.commentsCount > 0) ensureLoaded?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const comments = summary.comments ?? [];
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");

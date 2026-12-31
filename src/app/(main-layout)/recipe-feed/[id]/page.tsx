@@ -76,8 +76,8 @@ const RecipeDetailsPage = ({ params }: { params: { id: string } }) => {
   if (!recipe) return <DetailSkeleton />;
 
   const author = recipe.user ?? {};
-  const steps = String(recipe.instructions ?? "")
-    .split(/\n+/)
+  const rawSteps = String(recipe.instructions ?? "");
+  const steps = (rawSteps.includes("\n") ? rawSteps.split(/\n+/) : rawSteps.split(/(?<=\.)\s+/))
     .map((s: string) => s.replace(/^\d+[.)]\s*/, "").trim())
     .filter(Boolean);
   const meta = [
